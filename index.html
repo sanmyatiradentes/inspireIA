@@ -683,7 +683,11 @@ footer a:hover{text-decoration:underline;}
       </div>
       <div class="hj-controles">
         <div class="hj-seq" id="hoje-seq"></div>
-        <button class="btn-primary" id="hj-ouvir-dia">🎧 Ouvir o dia</button>
+        <button class="btn-primary" id="hj-meu-dia">▶ Ver meu dia em telas</button>
+        <div class="hj-linha-botoes">
+          <button class="hj-btn" id="hj-ouvir-dia">🎧 Ouvir o dia</button>
+          <button class="hj-btn" data-lb-abrir="1">🔔 Receber meu dia</button>
+        </div>
         <button class="hj-btn btn-instalar" hidden>📲 Instalar o app no celular</button>
         <div class="hj-nav">
           <button id="hoje-ant" aria-label="Dia anterior">‹</button>
@@ -1451,11 +1455,27 @@ footer a:hover{text-decoration:underline;}
     <h2 class="section-title">Seus dados</h2>
     <div class="priv-box">
       <p>A InspireIA não pede cadastro e não guarda suas conversas. O que você escreve ou grava no chat é enviado ao Google Gemini apenas para gerar a resposta, e o Google não usa dados da API para treinar modelos. Por isso pedimos o seu consentimento antes de usar o chat (LGPD, Lei n.º 13.709/2018, art. 7º, I). Evite colocar nomes completos, CPF ou dados de outras pessoas nas perguntas.</p>
-      <p>As seções "Hoje" e "Trilhas" não enviam nada: o conteúdo já vem pronto no site, e o seu progresso fica salvo só no seu aparelho. O botão "Ouvir" usa a voz do próprio celular ou computador. A hospedagem (Vercel) registra dados técnicos de acesso, como IP e horário.</p>
+      <p>As seções "Hoje" e "Trilhas" não enviam nada: o conteúdo já vem pronto no site, e o seu progresso fica salvo só no seu aparelho. O botão "Ouvir" usa a voz do próprio celular ou computador. Se você ligar o lembrete diário, guardamos só o endereço de entrega de notificações do seu aparelho, o horário, o fuso, a área preferida e o passo da trilha, sem nome nem e-mail; desligar o lembrete apaga esses dados. A hospedagem (Vercel) registra dados técnicos de acesso, como IP e horário.</p>
       <p>Iniciativa pessoal de Sanmya Beatriz Tiradentes Leite, sem vínculo com órgão público. Dúvidas sobre privacidade: <a href="mailto:sanmyatiradentes@gmail.com">sanmyatiradentes@gmail.com</a>.</p>
     </div>
   </div>
 </section>
+
+<!-- LEMBRETE DIÁRIO (js/notificacoes.js) -->
+<div class="ajuda-instalar" id="lembrete" hidden>
+  <div class="ajuda-caixa lb-caixa" id="lembrete-caixa"></div>
+</div>
+
+<!-- SEU DIA EM CARTÕES (aberto pela notificação) -->
+<div class="meu-dia" id="meu-dia" hidden>
+  <div class="md-topo">
+    <div class="md-pontos" id="md-pontos"></div>
+    <button class="md-fechar" data-md-fechar="1" aria-label="Fechar">×</button>
+  </div>
+  <div class="md-trilho" id="md-trilho"></div>
+  <button class="md-seta md-ant" data-md-ant="1" aria-label="Anterior">‹</button>
+  <button class="md-seta md-prox" data-md-prox="1" aria-label="Próximo">›</button>
+</div>
 
 <div class="ajuda-instalar" id="ajuda-instalar" hidden>
   <div class="ajuda-caixa">
@@ -1789,6 +1809,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <script src="/conteudo/diario.js" defer></script>
 <script src="/js/hoje.js" defer></script>
+<script src="/js/notificacoes.js" defer></script>
 <script src="/js/app.js"></script>
 </body>
 </html>

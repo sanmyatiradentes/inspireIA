@@ -1,7 +1,7 @@
 // InspireIA — service worker: deixa o site instalável e o conteúdo do dia disponível sem internet.
 // Sempre busca a versão nova na rede; o cache só entra quando não há conexão. O chat (/api) nunca é guardado.
-const CACHE = 'inspireia-v2';
-const BASE = ['/', '/css/hoje.css', '/js/hoje.js', '/js/app.js', '/conteudo/diario.js', '/img/inspireia-simbolo.svg', '/img/icone-192.png'];
+const CACHE = 'inspireia-v3';
+const BASE = ['/', '/css/hoje.css', '/js/hoje.js', '/js/app.js', '/js/notificacoes.js', '/conteudo/diario.js', '/img/inspireia-simbolo.svg', '/img/icone-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting()));
@@ -24,4 +24,31 @@ self.addEventListener('fetch', e => {
       })
       .catch(() => caches.match(e.request, {ignoreSearch: true}).then(r => r || caches.match('/')))
   );
+});
+
+// Notificação diária "Seu dia" (enviada por api/push/disparar no horário que a pessoa escolheu).
+self.addEventListener('push', e => {
+  let m = {};
+  try { m = e.data ? e.data.json() : {}; } catch (err) { m = {body: e.data && e.data.text()}; }
+  e.waitUntil(self.registration.showNotification(m.title || 'Seu dia na InspireIA ☀️', {
+    body: m.body || 'Seu devocional, a sabedoria do dia e o próximo passo já estão prontos.',
+    icon: '/img/icone-192.png',
+    badge: '/img/favicon-32.png',
+    tag: m.tag || 'inspireia-dia',
+    data: {url: m.url || '/?app=1#meu-dia'},
+  }));
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const alvo = new URL(e.notification.data && e.notification.data.url || '/#meu-dia', self.location.origin).href;
+  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(abertas => {
+    for (const c of abertas) {
+      if (new URL(c.url).origin === self.location.origin && 'focus' in c) {
+        c.postMessage({abrir: 'meu-dia'});
+        return c.focus();
+      }
+    }
+    return self.clients.openWindow(alvo);
+  }));
 });

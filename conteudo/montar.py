@@ -111,6 +111,15 @@ saida.write_text(
     "window.INSPIRE_CONTEUDO = " + json.dumps(dados, ensure_ascii=False, separators=(",", ":")) + ";\n",
     encoding="utf-8",
 )
+# Resumo usado pelo servidor para montar a notificação diária (api/push).
+resumo = {
+    "devocional": [{"tema": d["tema"], "referencia": d["referencia"]} for d in devocional],
+    "estoico": [{"autor": e["autor"]} for e in estoico],
+    "areas": [{"id": a["area_id"], "nome": a["area_nome"], "licoes": [l["titulo"] for l in a["licoes"]]} for a in areas],
+    "trilhas": [{"id": t["id"], "nome": t["nome"], "dias": [d["titulo"] for d in t["dias"]]} for t in trilhas],
+}
+(PASTA.parent / "api" / "_lib" / "conteudo.json").write_text(json.dumps(resumo, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
 print(f"{saida.name}: {len(devocional)} devocionais, {len(estoico)} estoicos, "
       f"{len(trilhas)} trilhas, {saida.stat().st_size // 1024} KB")
 for a in areas:

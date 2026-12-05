@@ -10,6 +10,10 @@
   var SEMANA = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
   var desloc = 0;          // dias de distância de hoje (setas ‹ ›)
   var areaAtual = C.areas[0].area_id;
+  try {  // área preferida escolhida no lembrete diário abre primeiro
+    var pref = localStorage.getItem('inspireia_area');
+    if (pref && C.areas.some(function (a) { return a.area_id === pref; })) areaAtual = pref;
+  } catch (e) {}
 
   // --- utilitários ---
 
@@ -36,6 +40,8 @@
   }
   function gravar(chave, v) {
     try { localStorage.setItem(chave, JSON.stringify(v)); } catch (e) {}
+    // avisa o lembrete diário para atualizar o passo da trilha (js/notificacoes.js)
+    if (chave === 'inspireia_trilhas') document.dispatchEvent(new CustomEvent('inspireia:trilhas'));
   }
 
   function dataDoDia() {

@@ -1,0 +1,24 @@
+name: Notificações diárias
+# A cada 15 minutos pede ao site que envie "Seu dia" a quem chegou no horário escolhido.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+    - cron: '7 12 * * 1'   # semanal: mantém o agendamento ativo (o GitHub pausa após 60 dias sem commits)
+  workflow_dispatch:
+permissions:
+  actions: write
+jobs:
+  manter-ativo:
+    if: github.event.schedule == '7 12 * * 1'
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/notificacoes.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
+  disparar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Disparar notificações
+        run: |
+          curl -fsS -m 120 -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" https://www.inspireia.com.br/api/push/disparar
