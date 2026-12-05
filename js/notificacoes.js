@@ -369,8 +369,7 @@
     if (e.key === 'ArrowLeft') irPara(-1);
   });
 
-  // Bilhetes do service worker: '/__abrir' (tocou na notificação, vale 3 min) e '/__chegou'
-  // (notificação chegou, vale 60 min — no iPhone o toque nem sempre chega ao app). Cada um vale uma vez.
+  // Bilhete do service worker: '/__abrir' (tocou na notificação; vale 3 min, uma vez só).
   function lerBilhete() {
     if (!('caches' in window)) return Promise.resolve(null);
     return caches.open('inspireia-bilhetes').then(function (c) {
@@ -382,9 +381,8 @@
           });
         });
       }
-      return pegar('/__abrir', 180000).then(function (m) {
-        return pegar('/__chegou', 3600000).then(function (m2) { return m || m2; });
-      });
+      c.delete('/__chegou');  // bilhete de versões anteriores
+      return pegar('/__abrir', 180000);
     }).catch(function () { return null; });
   }
 
@@ -397,6 +395,8 @@
     // #meu-dia-devocional, -leitura e -trilha vêm de cada notificação; #meu-dia abre tudo.
     function modoDoEndereco(h) { var m = /^#meu-dia(?:-(devocional|leitura|trilha))?$/.exec(h || ''); return m ? (m[1] || 'tudo') : null; }
     var modo = modoDoEndereco(location.hash);
+    // o endereço da notificação vale uma vez: sem isso, o iPhone reabre o app nele da próxima vez
+    if (modo) history.replaceState(null, '', location.pathname);
     lerBilhete().then(function (doBilhete) {
       if (doBilhete || modo) abrirMeuDia(doBilhete || modo, doBilhete ? 'bilhete' : 'endereco');
       else if (instalado) abrirMeuDia('tudo', 'inicio');  // no app, abre sempre nos marcados
