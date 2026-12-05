@@ -2,7 +2,7 @@ name: Notificações diárias
 # A cada 15 minutos pede ao site que envie "Seu dia" a quem chegou no horário escolhido.
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '7,22,37,52 * * * *'   # minutos quebrados: nos redondos o GitHub atrasa ou pula
     - cron: '7 12 * * 1'   # semanal: mantém o agendamento ativo (o GitHub pausa após 60 dias sem commits)
   workflow_dispatch:
 permissions:
