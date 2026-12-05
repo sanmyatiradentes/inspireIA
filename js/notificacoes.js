@@ -268,7 +268,8 @@
   function abrirMeuDia(modo) {
     var cards = cartoesDoDia(['devocional', 'leitura', 'trilha'].indexOf(modo) !== -1 ? modo : 'tudo');
     // a capa ("Seu devocional · Deslize →") só aparece na primeira vez; depois abre direto no conteúdo
-    if (ler('inspireia_capa_vista', false)) cards.shift(); else gravar('inspireia_capa_vista', true);
+    if (ler('inspireia_capa_vista', false) || ler('inspireia_meudia_visto', '')) cards.shift();
+    gravar('inspireia_capa_vista', true);
     $('md-trilho').innerHTML = cards.map(function (c) { return '<section class="md-card">' + c + '</section>'; }).join('');
     $('md-pontos').innerHTML = cards.map(function (_, i) { return '<span' + (i === 0 ? ' class="ativo"' : '') + '></span>'; }).join('');
     $('meu-dia').hidden = false;
