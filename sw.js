@@ -1,6 +1,6 @@
 // InspireIA — service worker: deixa o site instalável e o conteúdo do dia disponível sem internet.
 // Sempre busca a versão nova na rede; o cache só entra quando não há conexão. O chat (/api) nunca é guardado.
-const CACHE = 'inspireia-v12';
+const CACHE = 'inspireia-v13';
 const BILHETES = 'inspireia-bilhetes';  // pedido de abrir os cartões, deixado ao tocar na notificação
 const BASE = ['/', '/css/hoje.css', '/js/hoje.js', '/js/app.js', '/js/notificacoes.js', '/conteudo/diario.js', '/img/inspireia-simbolo.svg', '/img/icone-192.png'];
 

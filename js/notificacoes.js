@@ -59,6 +59,31 @@
     return melhor;
   }
 
+  // Trilha concluída mais recente (para os parabéns e a sugestão da próxima).
+  function trilhaConcluida() {
+    var est = ler('inspireia_trilhas', {}), melhor = null;
+    C.trilhas.forEach(function (t) {
+      var s = est[t.id];
+      if (!s || s.feitos.length < 21) return;
+      var ultimo = s.feitos[s.feitos.length - 1] || '';
+      if (!melhor || ultimo > melhor.ultimo) melhor = {t: t, s: s, ultimo: ultimo};
+    });
+    return melhor;
+  }
+  // Até 3 trilhas para começar: primeiro as nunca feitas, depois as concluídas.
+  function sugestoesTrilha() {
+    var est = ler('inspireia_trilhas', {});
+    var novas = C.trilhas.filter(function (t) { return !est[t.id]; });
+    var feitas = C.trilhas.filter(function (t) { return est[t.id] && est[t.id].feitos.length >= 21; });
+    return novas.concat(feitas).slice(0, 3);
+  }
+  function cartaoEscolherTrilha(titulo, texto) {
+    return '<div class="md-capa"><h2>' + titulo + '</h2><p>' + texto + '</p>' + sugestoesTrilha().map(function (t) {
+      return '<div class="md-sugestao"><b>' + esc(t.nome) + '</b><span>' + esc(t.subtitulo) + '</span>' +
+        '<button class="hj-btn" data-md-comecar="' + esc(t.id) + '">Começar</button></div>';
+    }).join('') + '</div>';
+  }
+
   // A trilha escolhida no painel: começa hoje se ainda não começou e passa a ser a do lembrete.
   function escolherTrilha(id) {
     var est = ler('inspireia_trilhas', {});
@@ -89,7 +114,7 @@
   }
 
   function dadosParaServidor(insc) {
-    var cfg = config(), ta = trilhaAtiva();
+    var cfg = config(), ta = trilhaAtiva() || trilhaConcluida();
     return {
       inscricao: insc.toJSON(),
       hora: cfg.leit.hora, leit_on: cfg.leit.on,
@@ -140,7 +165,11 @@
       if (insc && Notification.permission === 'granted') await chamar('POST', '/api/push/inscrever', dadosParaServidor(insc));
     } catch (e) {}
   }
-  document.addEventListener('inspireia:trilhas', sincronizar);
+  document.addEventListener('inspireia:trilhas', function () {
+    sincronizar();
+    // marcou o passo pelo cartão (ou concluiu a trilha): atualiza os cartões abertos no mesmo lugar
+    if (!$('meu-dia').hidden) abrirMeuDia(modoAberto, true);
+  });
 
   // ---------- Painel "Lembrete diário" ----------
 
@@ -221,7 +250,8 @@
     var cfg = config();
     var comDev = modo === 'devocional' || (modo === 'tudo' && cfg.dev.on);
     var comLeit = modo === 'leitura' || (modo === 'tudo' && cfg.leit.on);
-    var comTri = (modo === 'trilha' || (modo === 'tudo' && cfg.tri.on)) && ta;
+    var conc = ta ? null : trilhaConcluida();
+    var comTri = (modo === 'trilha' || (modo === 'tudo' && cfg.tri.on)) && (ta || conc || modo === 'trilha');
     var comEst = comLeit && querEstoico();
     if (modo === 'tudo' && !comDev && !comLeit && !comTri) comDev = true;  // tudo desligado: mostra ao menos o devocional
     var url = 'https://www.bibliaonline.com.br/ntlh/' + dev.livro_slug + '/' + dev.capitulo;
@@ -229,7 +259,7 @@
     if (comDev) partes.push('devocional e oração');
     if (comEst) partes.push('sabedoria estoica');
     if (comLeit && areas.length) partes.push(areas.length === 1 ? 'o aprendizado de ' + esc(areas[0].area_nome) : areas.length + ' aprendizados');
-    if (comTri) partes.push('o passo da sua trilha');
+    if (comTri) partes.push(ta ? 'o passo da sua trilha' : 'a escolha da sua próxima trilha');
     if (!partes.length) partes.push('comece uma trilha de 21 dias para receber um passo por dia');
     var titulo = {devocional: 'Seu devocional', leitura: 'Sua leitura do dia', trilha: 'Sua trilha de hoje'}[modo] || 'Seu dia na InspireIA';
     var capa = '<div class="md-capa"><img src="/img/icone-192.png" alt="" width="64" height="64"><p class="md-data">' + d.getDate() + ' de ' + MESES[d.getMonth()] + '</p>' +
@@ -252,12 +282,19 @@
         '<div class="hj-autor">' + esc(l.fonte) + '</div><p>' + esc(l.ideia) + '</p>' +
         '<div class="hj-acao"><strong>Pratique hoje</strong><p>' + esc(l.pratica) + '</p></div><p class="hj-pergunta">' + esc(l.pergunta) + '</p>');
     });
-    if (comTri) {
-      var i = Math.min(ta.s.feitos.length, 20), dia = ta.t.dias[i];
+    if (comTri && ta) {
       var feitoHoje = ta.s.feitos.indexOf(chaveData(d)) !== -1;
+      var i = feitoHoje ? ta.s.feitos.length - 1 : Math.min(ta.s.feitos.length, 20), dia = ta.t.dias[i];
       cards.push('<div class="hj-tag">🧭 Trilha · ' + esc(ta.t.nome) + '</div><div class="tr-dia-num">Dia ' + (i + 1) + ' de 21</div>' +
         '<h3 class="hj-tit">' + esc(dia.titulo) + '</h3><p>' + esc(dia.acao) + '</p><p class="tr-pq"><strong>Por quê:</strong> ' + esc(dia.por_que) + '</p>' +
-        (feitoHoje ? '<p class="tr-msg">✓ Você já fez o passo de hoje.</p>' : '<button class="btn-primary" data-md-trilha="' + esc(ta.t.id) + '">Abrir a trilha</button>'));
+        (feitoHoje ? '<p class="tr-msg">✓ Você já fez o passo de hoje. O próximo libera amanhã.</p>'
+          : '<button class="btn-primary" data-feito="' + esc(ta.t.id) + '">✓ Fiz hoje</button>') +
+        '<button class="hj-btn" data-md-trilha="' + esc(ta.t.id) + '">Ver a trilha completa</button>');
+    } else if (comTri && conc) {
+      cards.push(cartaoEscolherTrilha('🎉 Você concluiu ' + esc(conc.t.nome) + '!',
+        '21 dias de prática: isso já faz parte de quem você é. Que tal a próxima?'));
+    } else if (comTri) {
+      cards.push(cartaoEscolherTrilha('🧭 Escolha sua trilha', 'Uma microação por dia, durante 21 dias.'));
     }
     cards.push('<div class="md-capa"><h2>Bom dia de propósito 💕</h2><p>Quer conversar sobre algo que leu hoje ou sobre o que está vivendo?</p>' +
       '<button class="btn-primary" data-md-chat="1">Conversar com a InspireIA</button>' +
@@ -265,17 +302,22 @@
     return cards;
   }
 
-  function abrirMeuDia(modo) {
-    var cards = cartoesDoDia(['devocional', 'leitura', 'trilha'].indexOf(modo) !== -1 ? modo : 'tudo');
+  var modoAberto = 'tudo';
+  function abrirMeuDia(modo, manterPosicao) {
+    modoAberto = ['devocional', 'leitura', 'trilha'].indexOf(modo) !== -1 ? modo : 'tudo';
+    var pos = manterPosicao ? cartaoAtual() : 0;
+    var cards = cartoesDoDia(modoAberto);
     // a capa ("Seu devocional · Deslize →") só aparece na primeira vez; depois abre direto no conteúdo
-    if (ler('inspireia_capa_vista', false) || ler('inspireia_meudia_visto', '')) cards.shift();
+    if (manterPosicao || ler('inspireia_capa_vista', false) || ler('inspireia_meudia_visto', '')) cards.shift();
     gravar('inspireia_capa_vista', true);
     $('md-trilho').innerHTML = cards.map(function (c) { return '<section class="md-card">' + c + '</section>'; }).join('');
     $('md-pontos').innerHTML = cards.map(function (_, i) { return '<span' + (i === 0 ? ' class="ativo"' : '') + '></span>'; }).join('');
     $('meu-dia').hidden = false;
     document.body.classList.add('md-aberto');
-    $('md-trilho').scrollLeft = 0;
-    posicao(0);
+    $('md-trilho').style.scrollBehavior = 'auto';
+    $('md-trilho').scrollLeft = pos * $('md-trilho').clientWidth;
+    $('md-trilho').style.scrollBehavior = '';
+    posicao(pos);
     gravar('inspireia_meudia_visto', chaveData(hojeLocal()));
   }
 
@@ -286,7 +328,10 @@
     $('md-voltar').hidden = i === 0;
     $('md-proximo').textContent = i >= total - 1 ? 'Continuar 💕' : 'Próximo';
   }
-  function cartaoAtual() { var t = $('md-trilho'); return Math.round(t.scrollLeft / t.clientWidth); }
+  function cartaoAtual() {  // no primeiro instante a janela ainda não tem largura
+    var t = $('md-trilho'), w = t.clientWidth;
+    return w ? Math.round(t.scrollLeft / w) : 0;
+  }
 
   function fecharMeuDia() {
     $('meu-dia').hidden = true;
@@ -355,6 +400,12 @@
     else if (b.dataset.mdAnt) irPara(-1);
     else if (b.dataset.mdProx) { if (cartaoAtual() >= $('md-pontos').children.length - 1) fecharMeuDia(); else irPara(1); }
     else if (b.dataset.mdChat) { fecharMeuDia(); if (window.inspireConversar) inspireConversar(''); }
+    else if (b.dataset.mdComecar) {
+      escolherTrilha(b.dataset.mdComecar);
+      var cfgT = config(); cfgT.tri.on = true; gravar('inspireia_lembrete', cfgT);
+      sincronizar();
+      abrirMeuDia(modoAberto, true);
+    }
     else if (b.dataset.mdTrilha) {
       fecharMeuDia();
       var bt = document.querySelector('[data-trilha="' + b.dataset.mdTrilha + '"]');

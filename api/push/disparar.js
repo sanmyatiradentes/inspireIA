@@ -29,6 +29,7 @@ module.exports = async function handler(req, res) {
       if (st === 'ok') {
         resumo[t.tipo]++;
         await db.execute({ sql: `UPDATE inscricoes SET ${t.col} = ? WHERE endpoint = ?`, args: [t.data, t.i.endpoint] });
+        if (t.msg.parabens) await db.execute({ sql: 'UPDATE inscricoes SET trilha_parabens = trilha WHERE endpoint = ?', args: [t.i.endpoint] });
       } else if (st === 'removida') { removidas.add(t.i.endpoint); resumo.removidas++; }
       else resumo.erros++;
     }));

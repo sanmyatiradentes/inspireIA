@@ -193,3 +193,7 @@ body.md-aberto{overflow:hidden;}
 .lb-liga input{accent-color:var(--red);width:20px;height:20px;}
 .lb-expl{font-size:.8rem!important;color:rgba(13,17,23,.6)!important;margin:.2rem 0 .1rem!important;text-align:left!important;}
 body.md-aberto .wafab{display:none;}
+.md-sugestao{display:flex;flex-direction:column;gap:.25rem;text-align:left;border:1px solid rgba(194,24,91,.18);border-radius:12px;padding:.75rem .85rem;margin:.6rem 0;background:var(--paper);}
+.md-sugestao b{font-family:'Cormorant Garamond',serif;font-size:1.15rem;color:var(--navy);}
+.md-sugestao span{font-size:.84rem;color:rgba(13,17,23,.65);line-height:1.5;}
+.md-sugestao .hj-btn{align-self:flex-start;width:auto!important;margin-top:.3rem;}
