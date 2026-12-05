@@ -197,3 +197,7 @@ body.md-aberto .wafab{display:none;}
 .md-sugestao b{font-family:'Cormorant Garamond',serif;font-size:1.15rem;color:var(--navy);}
 .md-sugestao span{font-size:.84rem;color:rgba(13,17,23,.65);line-height:1.5;}
 .md-sugestao .hj-btn{align-self:flex-start;width:auto!important;margin-top:.3rem;}
+.md-ouvir{float:right;width:auto!important;margin:0 0 .4rem .6rem!important;padding:.3rem .75rem!important;font-size:.75rem!important;}
+.md-ouvir.falando{background:var(--navy);color:#fff;border-color:var(--navy);}
+.md-sugestao.ativa{border-color:var(--red);background:#fff;}
+.md-card .hj-btn + .hj-btn{margin-top:.4rem;}

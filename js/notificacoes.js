@@ -48,15 +48,20 @@
   }
 
   // Trilha em andamento com o passo mais recente (é ela que aparece no lembrete).
-  function trilhaAtiva() {
-    var est = ler('inspireia_trilhas', {}), melhor = null;
+  // Trilhas em andamento (pode haver mais de uma; as pausadas ficam de fora), a mais recente primeiro.
+  function trilhasAtivas() {
+    var est = ler('inspireia_trilhas', {}), lista = [];
     C.trilhas.forEach(function (t) {
       var s = est[t.id];
-      if (!s || s.feitos.length >= 21) return;
-      var ultimo = [s.feitos[s.feitos.length - 1] || s.inicio || '', s.escolhida || ''].sort().pop();
-      if (!melhor || ultimo > melhor.ultimo) melhor = {t: t, s: s, ultimo: ultimo};
+      if (!s || s.pausada || s.feitos.length >= 21) return;
+      lista.push({t: t, s: s, ultimo: [s.feitos[s.feitos.length - 1] || s.inicio || '', s.escolhida || ''].sort().pop()});
     });
-    return melhor;
+    return lista.sort(function (a, b) { return a.ultimo < b.ultimo ? 1 : -1; });
+  }
+  // A do lembrete: a mais recente que ainda tem passo para hoje (senão, a mais recente).
+  function trilhaAtiva() {
+    var lista = trilhasAtivas(), hoje = chaveData(hojeLocal());
+    return lista.filter(function (x) { return x.s.feitos.indexOf(hoje) === -1; })[0] || lista[0] || null;
   }
 
   // Trilha concluída mais recente (para os parabéns e a sugestão da próxima).
@@ -88,10 +93,69 @@
   function escolherTrilha(id) {
     var est = ler('inspireia_trilhas', {});
     if (!est[id] || est[id].feitos.length >= 21) est[id] = {inicio: chaveData(hojeLocal()), feitos: []};
+    delete est[id].pausada;  // retomar uma pausada continua do dia em que parou
     est[id].escolhida = new Date().toISOString();
     gravar('inspireia_trilhas', est);
     document.dispatchEvent(new CustomEvent('inspireia:trilha-escolhida'));
   }
+
+  function pausarTrilha(id) {
+    var est = ler('inspireia_trilhas', {});
+    if (est[id]) { est[id].pausada = true; gravar('inspireia_trilhas', est); }
+  }
+
+  // Lista das 10 trilhas para incluir, pausar, retomar ou refazer (várias ao mesmo tempo).
+  function cartaoTrilhas() {
+    var est = ler('inspireia_trilhas', {});
+    return '<div class="hj-tag">🧭 Suas trilhas</div><h3 class="hj-tit">Incluir ou trocar trilha</h3>' +
+      '<p>Você pode fazer mais de uma ao mesmo tempo. Pausar guarda o progresso para retomar depois.</p>' +
+      C.trilhas.map(function (t) {
+        var s = est[t.id], n = s ? s.feitos.length : 0, situacao, botao;
+        if (!s) { situacao = 'Nova'; botao = '<button class="hj-btn" data-md-comecar="' + esc(t.id) + '">Incluir</button>'; }
+        else if (n >= 21) { situacao = '✓ Concluída'; botao = '<button class="hj-btn discreto" data-md-comecar="' + esc(t.id) + '">Refazer</button>'; }
+        else if (s.pausada) { situacao = 'Pausada no dia ' + (n + 1); botao = '<button class="hj-btn" data-md-comecar="' + esc(t.id) + '">Retomar</button>'; }
+        else { situacao = 'Em andamento · dia ' + Math.min(n + 1, 21); botao = '<button class="hj-btn discreto" data-md-pausar="' + esc(t.id) + '">Pausar</button>'; }
+        return '<div class="md-sugestao' + (s && !s.pausada && n < 21 ? ' ativa' : '') + '"><b>' + esc(t.nome) + '</b><span>' + esc(situacao) + ' · ' + esc(t.subtitulo) + '</span>' + botao + '</div>';
+      }).join('');
+  }
+
+  // ---------- Ouvir (voz do aparelho), como o "Ouvir o dia" ----------
+
+  var falando = null;
+  function vozPt() {
+    var vozes = speechSynthesis.getVoices().filter(function (v) { return /^pt(-|_)BR/i.test(v.lang); });
+    var pref = ['Luciana', 'Google português do Brasil', 'Francisca', 'Thalita', 'Microsoft Maria'];
+    for (var i = 0; i < pref.length; i++) {
+      var v = vozes.filter(function (x) { return x.name.indexOf(pref[i]) === 0; })[0];
+      if (v) return v;
+    }
+    return vozes[0] || null;
+  }
+  function pararFala() {
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    if (falando) { falando.textContent = '🎧 Ouvir'; falando.classList.remove('falando'); }
+    falando = null;
+  }
+  function ouvirCartao(botao) {
+    if (!('speechSynthesis' in window)) { alert('Seu aparelho não tem leitura em voz alta.'); return; }
+    var era = falando === botao;
+    pararFala();
+    if (era) return;
+    var copia = botao.closest('.md-card').cloneNode(true);
+    [].forEach.call(copia.querySelectorAll('button, .tr-msg'), function (x) { x.remove(); });
+    var texto = copia.innerText.replace(/[📖🙏🏛️🌱🧭↗]/g, ' ').replace(/·/g, ',');
+    var frases = (texto.match(/[^.!?…\n]+[.!?…]*/g) || []).map(function (f) { return f.trim(); }).filter(Boolean);
+    var voz = vozPt();
+    falando = botao; botao.textContent = '⏹ Parar'; botao.classList.add('falando');
+    frases.forEach(function (f, i) {
+      var u = new SpeechSynthesisUtterance(f);
+      u.lang = 'pt-BR'; u.rate = 0.98;
+      if (voz) u.voice = voz;
+      if (i === frases.length - 1) u.onend = function () { if (falando === botao) pararFala(); };
+      speechSynthesis.speak(u);
+    });
+  }
+  if ('speechSynthesis' in window) speechSynthesis.getVoices();
 
   // ---------- Notificações ----------
 
@@ -125,6 +189,7 @@
       trilha: ta ? ta.t.id : null,
       trilha_feitos: ta ? ta.s.feitos.length : null,
       trilha_ultimo: ta ? (ta.s.feitos[ta.s.feitos.length - 1] || null) : null,
+      trilha_extra: Math.max(0, trilhasAtivas().length - 1),
     };
   }
 
@@ -282,20 +347,26 @@
         '<div class="hj-autor">' + esc(l.fonte) + '</div><p>' + esc(l.ideia) + '</p>' +
         '<div class="hj-acao"><strong>Pratique hoje</strong><p>' + esc(l.pratica) + '</p></div><p class="hj-pergunta">' + esc(l.pergunta) + '</p>');
     });
-    if (comTri && ta) {
-      var feitoHoje = ta.s.feitos.indexOf(chaveData(d)) !== -1;
-      var i = feitoHoje ? ta.s.feitos.length - 1 : Math.min(ta.s.feitos.length, 20), dia = ta.t.dias[i];
-      cards.push('<div class="hj-tag">🧭 Trilha · ' + esc(ta.t.nome) + '</div><div class="tr-dia-num">Dia ' + (i + 1) + ' de 21</div>' +
+    if (comTri && ta) trilhasAtivas().forEach(function (x) {
+      var feitoHoje = x.s.feitos.indexOf(chaveData(d)) !== -1;
+      var i = feitoHoje ? x.s.feitos.length - 1 : Math.min(x.s.feitos.length, 20), dia = x.t.dias[i];
+      cards.push('<div class="hj-tag">🧭 Trilha · ' + esc(x.t.nome) + '</div><div class="tr-dia-num">Dia ' + (i + 1) + ' de 21</div>' +
         '<h3 class="hj-tit">' + esc(dia.titulo) + '</h3><p>' + esc(dia.acao) + '</p><p class="tr-pq"><strong>Por quê:</strong> ' + esc(dia.por_que) + '</p>' +
         (feitoHoje ? '<p class="tr-msg">✓ Você já fez o passo de hoje. O próximo libera amanhã.</p>'
-          : '<button class="btn-primary" data-feito="' + esc(ta.t.id) + '">✓ Fiz hoje</button>') +
-        '<button class="hj-btn" data-md-trilha="' + esc(ta.t.id) + '">Ver a trilha completa</button>');
-    } else if (comTri && conc) {
+          : '<button class="btn-primary" data-feito="' + esc(x.t.id) + '">✓ Fiz hoje</button>') +
+        '<button class="hj-btn" data-md-trilha="' + esc(x.t.id) + '">Ver a trilha completa</button>' +
+        '<button class="hj-btn" data-md-lista-trilhas="1">🔁 Incluir ou trocar trilha</button>');
+    });
+    else if (comTri && conc) {
       cards.push(cartaoEscolherTrilha('🎉 Você concluiu ' + esc(conc.t.nome) + '!',
         '21 dias de prática: isso já faz parte de quem você é. Que tal a próxima?'));
     } else if (comTri) {
       cards.push(cartaoEscolherTrilha('🧭 Escolha sua trilha', 'Uma microação por dia, durante 21 dias.'));
     }
+    // botão 🎧 Ouvir no topo de cada cartão de conteúdo (não na capa nem no encerramento)
+    cards = cards.map(function (c) {
+      return /^<div class="md-capa/.test(c) ? c : '<button class="hj-btn md-ouvir" data-md-ouvir="1">🎧 Ouvir</button>' + c;
+    });
     cards.push('<div class="md-capa"><h2>Bom dia de propósito 💕</h2><p>Quer conversar sobre algo que leu hoje ou sobre o que está vivendo?</p>' +
       '<button class="btn-primary" data-md-chat="1">Conversar com a InspireIA</button>' +
       '<button class="hj-btn" data-lb-abrir="1">🔔 Horários dos lembretes</button></div>');
@@ -304,12 +375,17 @@
 
   var modoAberto = 'tudo';
   function abrirMeuDia(modo, manterPosicao) {
-    modoAberto = ['devocional', 'leitura', 'trilha'].indexOf(modo) !== -1 ? modo : 'tudo';
+    pararFala();
+    modoAberto = ['devocional', 'leitura', 'trilha', 'trilhas'].indexOf(modo) !== -1 ? modo : 'tudo';
     var pos = manterPosicao ? cartaoAtual() : 0;
-    var cards = cartoesDoDia(modoAberto);
-    // a capa ("Seu devocional · Deslize →") só aparece na primeira vez; depois abre direto no conteúdo
-    if (manterPosicao || ler('inspireia_capa_vista', false) || ler('inspireia_meudia_visto', '')) cards.shift();
-    gravar('inspireia_capa_vista', true);
+    var cards;
+    if (modoAberto === 'trilhas') cards = [cartaoTrilhas()];
+    else {
+      cards = cartoesDoDia(modoAberto);
+      // a capa ("Seu devocional · Deslize →") só aparece na primeira vez; depois abre direto no conteúdo
+      if (manterPosicao || ler('inspireia_capa_vista', false) || ler('inspireia_meudia_visto', '')) cards.shift();
+      gravar('inspireia_capa_vista', true);
+    }
     $('md-trilho').innerHTML = cards.map(function (c) { return '<section class="md-card">' + c + '</section>'; }).join('');
     $('md-pontos').innerHTML = cards.map(function (_, i) { return '<span' + (i === 0 ? ' class="ativo"' : '') + '></span>'; }).join('');
     $('meu-dia').hidden = false;
@@ -334,6 +410,7 @@
   }
 
   function fecharMeuDia() {
+    pararFala();
     $('meu-dia').hidden = true;
     document.body.classList.remove('md-aberto');
     if (/^#meu-dia/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search.replace(/[?&]app=1/, '') + '#hoje');
@@ -400,6 +477,9 @@
     else if (b.dataset.mdAnt) irPara(-1);
     else if (b.dataset.mdProx) { if (cartaoAtual() >= $('md-pontos').children.length - 1) fecharMeuDia(); else irPara(1); }
     else if (b.dataset.mdChat) { fecharMeuDia(); if (window.inspireConversar) inspireConversar(''); }
+    else if (b.dataset.mdOuvir) ouvirCartao(b);
+    else if (b.dataset.mdListaTrilhas) abrirMeuDia('trilhas');
+    else if (b.dataset.mdPausar) { pausarTrilha(b.dataset.mdPausar); sincronizar(); abrirMeuDia(modoAberto, true); }
     else if (b.dataset.mdComecar) {
       escolherTrilha(b.dataset.mdComecar);
       var cfgT = config(); cfgT.tri.on = true; gravar('inspireia_lembrete', cfgT);

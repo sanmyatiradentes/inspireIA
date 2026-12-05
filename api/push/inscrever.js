@@ -38,15 +38,17 @@ module.exports = async function handler(req, res) {
   const feitos = Number.isInteger(b.trilha_feitos) && b.trilha_feitos >= 0 && b.trilha_feitos <= 21 ? b.trilha_feitos : null;
   await db.execute({
     sql: `INSERT INTO inscricoes (endpoint, p256dh, auth, hora, fuso, area, trilha, trilha_feitos, trilha_ultimo, ultimo_envio,
-            dev_hora, dev_on, leit_on, ultimo_dev, trilha_hora, trilha_on, ultimo_trilha, criado, atualizado)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
+            dev_hora, dev_on, leit_on, ultimo_dev, trilha_hora, trilha_on, ultimo_trilha, trilha_extra, criado, atualizado)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
           ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, hora = excluded.hora,
             fuso = excluded.fuso, area = excluded.area, trilha = excluded.trilha, trilha_feitos = excluded.trilha_feitos,
             trilha_ultimo = excluded.trilha_ultimo, ultimo_envio = excluded.ultimo_envio, dev_hora = excluded.dev_hora,
             dev_on = excluded.dev_on, leit_on = excluded.leit_on, ultimo_dev = excluded.ultimo_dev,
-            trilha_hora = excluded.trilha_hora, trilha_on = excluded.trilha_on, ultimo_trilha = excluded.ultimo_trilha, atualizado = datetime('now')`,
+            trilha_hora = excluded.trilha_hora, trilha_on = excluded.trilha_on, ultimo_trilha = excluded.ultimo_trilha,
+            trilha_extra = excluded.trilha_extra, atualizado = datetime('now')`,
     args: [endpoint, keys.p256dh, keys.auth, hora, fuso, (typeof b.area === 'string' && /^[a-z,-]{1,300}$/.test(b.area) ? b.area : null), curto(b.trilha, 60), feitos,
-      curto(b.trilha_ultimo, 10), ultimo, devHora, devOn, leitOn, ultimoDev, triHora, triOn, ultimoTri],
+      curto(b.trilha_ultimo, 10), ultimo, devHora, devOn, leitOn, ultimoDev, triHora, triOn, ultimoTri,
+      Number.isInteger(b.trilha_extra) && b.trilha_extra >= 0 && b.trilha_extra <= 10 ? b.trilha_extra : 0],
   });
   return res.status(200).json({ ok: true, hora });
 };

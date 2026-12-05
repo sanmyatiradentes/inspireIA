@@ -14,7 +14,7 @@ async function banco() {
     ultimo_envio TEXT, criado TEXT, atualizado TEXT)`);
   // Segundo lembrete (devocional), com horário próprio; "hora"/"ultimo_envio" ficam para a leitura.
   for (const col of ['dev_hora TEXT', 'dev_on INTEGER DEFAULT 1', 'leit_on INTEGER DEFAULT 1', 'ultimo_dev TEXT',
-    'trilha_hora TEXT', 'trilha_on INTEGER DEFAULT 1', 'ultimo_trilha TEXT', 'trilha_parabens TEXT']) {
+    'trilha_hora TEXT', 'trilha_on INTEGER DEFAULT 1', 'ultimo_trilha TEXT', 'trilha_parabens TEXT', 'trilha_extra INTEGER DEFAULT 0']) {
     try { await db.execute(`ALTER TABLE inscricoes ADD COLUMN ${col}`); } catch (e) { /* coluna já existe */ }
   }
   return db;
@@ -93,7 +93,9 @@ function mensagemTrilha(insc, data) {
     return { title: `🎉 Você concluiu ${t.nome}!`, body: '21 dias de prática. Toque para escolher sua próxima trilha.',
       url: '/?app=1#meu-dia-trilha', tag: 'inspireia-tri-' + data, parabens: true };
   }
-  return { title: `🧭 Dia ${feitos + 1} de 21 · ${t.nome}`, body: `${t.dias[feitos]}\nUm passo pequeno, hoje.`,
+  const extra = Number(insc.trilha_extra || 0);
+  return { title: `🧭 Dia ${feitos + 1} de 21 · ${t.nome}`,
+    body: `${t.dias[feitos]}\n` + (extra ? `E mais ${extra} ${extra === 1 ? 'trilha' : 'trilhas'} em andamento.` : 'Um passo pequeno, hoje.'),
     url: '/?app=1#meu-dia-trilha', tag: 'inspireia-tri-' + data };
 }
 
