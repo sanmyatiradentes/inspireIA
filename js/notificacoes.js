@@ -286,11 +286,9 @@
     t.addEventListener('scroll', function () { posicao(cartaoAtual()); }, {passive: true});
     $('meu-dia').addEventListener('click', function (e) { if (e.target === this) fecharMeuDia(); });
     // Notificação tocada: abre direto nos cartões. Sem notificação: abre sozinho uma vez por dia
-    // para quem já conhece a InspireIA (app instalado ou visita anterior) — nunca na primeira visita.
-    var conhece = instalado || ler('inspireia_visitou', false);
-    gravar('inspireia_visitou', true);
+    // só no app instalado (tela de início); no site pelo navegador, apenas pelo botão.
     if (location.hash === '#meu-dia') abrirMeuDia();
-    else if (conhece && ler('inspireia_meudia_visto', '') !== chaveData(hojeLocal())) setTimeout(abrirMeuDia, 700);
+    else if (instalado && ler('inspireia_meudia_visto', '') !== chaveData(hojeLocal())) setTimeout(abrirMeuDia, 700);
     window.addEventListener('hashchange', function () { if (location.hash === '#meu-dia') abrirMeuDia(); });
     if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
       if (e.data && e.data.abrir === 'meu-dia') abrirMeuDia();
