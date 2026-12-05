@@ -1,6 +1,6 @@
 // InspireIA — service worker: deixa o site instalável e o conteúdo do dia disponível sem internet.
 // Sempre busca a versão nova na rede; o cache só entra quando não há conexão. O chat (/api) nunca é guardado.
-const CACHE = 'inspireia-v7';
+const CACHE = 'inspireia-v8';
 const BILHETES = 'inspireia-bilhetes';  // pedido de abrir os cartões, deixado ao tocar na notificação
 const BASE = ['/', '/css/hoje.css', '/js/hoje.js', '/js/app.js', '/js/notificacoes.js', '/conteudo/diario.js', '/img/inspireia-simbolo.svg', '/img/icone-192.png'];
 
@@ -31,13 +31,19 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let m = {};
   try { m = e.data ? e.data.json() : {}; } catch (err) { m = {body: e.data && e.data.text()}; }
-  e.waitUntil(self.registration.showNotification(m.title || 'Seu dia na InspireIA ☀️', {
+  // Guarda o que esta notificação traz: se a pessoa abrir o app logo depois (pelo toque ou pelo ícone),
+  // os cartões certos aparecem mesmo que o iPhone não entregue o evento do toque.
+  const url = m.url || '/?app=1#meu-dia';
+  const modo = (/#meu-dia-(devocional|leitura|trilha)/.exec(url) || [])[1] || (/#meu-dia/.test(url) ? 'tudo' : null);
+  const guardar = modo ? caches.open(BILHETES).then(c => c.put('/__chegou', new Response(JSON.stringify({modo, em: Date.now()}))))
+    : Promise.resolve();
+  e.waitUntil(guardar.then(() => self.registration.showNotification(m.title || 'Seu dia na InspireIA ☀️', {
     body: m.body || 'Seu devocional, a sabedoria do dia e o próximo passo já estão prontos.',
     icon: '/img/icone-192.png',
     badge: '/img/favicon-32.png',
     tag: m.tag || 'inspireia-dia',
-    data: {url: m.url || '/?app=1#meu-dia'},
-  }));
+    data: {url},
+  })));
 });
 
 // O iPhone às vezes abre o app pela tela inicial, sem o endereço, ou só o traz para a frente:

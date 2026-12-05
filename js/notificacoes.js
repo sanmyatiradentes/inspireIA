@@ -362,16 +362,21 @@
     if (e.key === 'ArrowLeft') irPara(-1);
   });
 
-  // Bilhete deixado pelo service worker ao tocar numa notificação (vale por 3 minutos, uma vez só).
+  // Bilhetes do service worker: '/__abrir' (tocou na notificação, vale 3 min) e '/__chegou'
+  // (notificação chegou, vale 60 min — no iPhone o toque nem sempre chega ao app). Cada um vale uma vez.
   function lerBilhete() {
     if (!('caches' in window)) return Promise.resolve(null);
     return caches.open('inspireia-bilhetes').then(function (c) {
-      return c.match('/__abrir').then(function (r) {
-        if (!r) return null;
-        return r.json().then(function (j) {
-          c.delete('/__abrir');
-          return j && Date.now() - j.em < 180000 ? j.modo : null;
+      function pegar(chave, validade) {
+        return c.match(chave).then(function (r) {
+          if (!r) return null;
+          return r.json().then(function (j) {
+            return c.delete(chave).then(function () { return j && Date.now() - j.em < validade ? j.modo : null; });
+          });
         });
+      }
+      return pegar('/__abrir', 180000).then(function (m) {
+        return pegar('/__chegou', 3600000).then(function (m2) { return m || m2; });
       });
     }).catch(function () { return null; });
   }
