@@ -217,9 +217,13 @@
     var n = numeroDia(), d = hojeLocal();
     var dev = item(C.devocional, n), est = item(C.estoico, n);
     var areas = areasEscolhidas(), ta = trilhaAtiva();
-    var comDev = modo === 'devocional' || modo === 'tudo', comLeit = modo === 'leitura' || modo === 'tudo';
-    var comTri = (modo === 'trilha' || modo === 'tudo') && ta;
-    var comEst = comLeit && (querEstoico() || modo === 'tudo');
+    // 'tudo' = o que a pessoa marcou no painel (devocional, leitura e trilha que estiverem ligados).
+    var cfg = config();
+    var comDev = modo === 'devocional' || (modo === 'tudo' && cfg.dev.on);
+    var comLeit = modo === 'leitura' || (modo === 'tudo' && cfg.leit.on);
+    var comTri = (modo === 'trilha' || (modo === 'tudo' && cfg.tri.on)) && ta;
+    var comEst = comLeit && querEstoico();
+    if (modo === 'tudo' && !comDev && !comLeit && !comTri) comDev = true;  // tudo desligado: mostra ao menos o devocional
     var url = 'https://www.bibliaonline.com.br/ntlh/' + dev.livro_slug + '/' + dev.capitulo;
     var partes = [];
     if (comDev) partes.push('devocional e oração');
@@ -392,11 +396,17 @@
     var modo = modoDoEndereco(location.hash);
     lerBilhete().then(function (doBilhete) {
       if (doBilhete || modo) abrirMeuDia(doBilhete || modo);
-      else if (instalado && ler('inspireia_meudia_visto', '') !== chaveData(hojeLocal())) abrirMeuDia('tudo');
+      else if (instalado) abrirMeuDia('tudo');  // no app, abre sempre nos marcados
     });
     // app trazido de volta para a frente pela notificação
+    // de volta ao app: bilhete da notificação, ou os marcados se ficou mais de 30 min fora
+    var saiuEm = 0;
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') lerBilhete().then(function (m) { if (m) abrirMeuDia(m); });
+      if (document.visibilityState === 'hidden') { saiuEm = Date.now(); return; }
+      lerBilhete().then(function (m) {
+        if (m) abrirMeuDia(m);
+        else if (instalado && saiuEm && Date.now() - saiuEm > 30 * 60000 && $('meu-dia').hidden) abrirMeuDia('tudo');
+      });
     });
     window.addEventListener('hashchange', function () { var m = modoDoEndereco(location.hash); if (m) abrirMeuDia(m); });
     if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
