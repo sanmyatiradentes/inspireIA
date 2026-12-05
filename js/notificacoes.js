@@ -265,14 +265,10 @@
     return cards;
   }
 
-  function registrar(evento, modo, info) {  // registro técnico temporário (api/push/registro)
-    try { fetch('/api/push/registro', {method: 'POST', headers: {'Content-Type': 'application/json'}, keepalive: true,
-      body: JSON.stringify({evento: evento, modo: modo, info: info})}); } catch (e) {}
-  }
-
-  function abrirMeuDia(modo, origem) {
-    if (instalado) registrar('pagina-abriu-cartoes', modo, origem || '');
+  function abrirMeuDia(modo) {
     var cards = cartoesDoDia(['devocional', 'leitura', 'trilha'].indexOf(modo) !== -1 ? modo : 'tudo');
+    // a capa ("Seu devocional · Deslize →") só aparece na primeira vez; depois abre direto no conteúdo
+    if (ler('inspireia_capa_vista', false)) cards.shift(); else gravar('inspireia_capa_vista', true);
     $('md-trilho').innerHTML = cards.map(function (c) { return '<section class="md-card">' + c + '</section>'; }).join('');
     $('md-pontos').innerHTML = cards.map(function (_, i) { return '<span' + (i === 0 ? ' class="ativo"' : '') + '></span>'; }).join('');
     $('meu-dia').hidden = false;
@@ -401,7 +397,6 @@
     function modoDoEndereco(h) { var m = /^#meu-dia(?:-(devocional|leitura|trilha))?$/.exec(h || ''); return m ? (m[1] || 'tudo') : null; }
     var modo = modoDoEndereco(location.hash);
     lerBilhete().then(function (doBilhete) {
-      if (instalado) registrar('pagina-carregou', doBilhete || '', 'hash=' + (location.hash || '-'));
       if (doBilhete || modo) abrirMeuDia(doBilhete || modo, doBilhete ? 'bilhete' : 'endereco');
       else if (instalado) abrirMeuDia('tudo', 'inicio');  // no app, abre sempre nos marcados
     });
@@ -411,7 +406,6 @@
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'hidden') { saiuEm = Date.now(); return; }
       lerBilhete().then(function (m) {
-        if (instalado) registrar('pagina-voltou', m || '', '');
         if (m) abrirMeuDia(m, 'bilhete-volta');
         else if (instalado && saiuEm && Date.now() - saiuEm > 30 * 60000 && $('meu-dia').hidden) abrirMeuDia('tudo');
       });

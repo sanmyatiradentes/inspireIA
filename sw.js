@@ -1,9 +1,6 @@
 // InspireIA — service worker: deixa o site instalável e o conteúdo do dia disponível sem internet.
 // Sempre busca a versão nova na rede; o cache só entra quando não há conexão. O chat (/api) nunca é guardado.
-const CACHE = 'inspireia-v10';
-// registro técnico temporário (api/push/registro): ajuda a entender o toque na notificação no iPhone
-const registrar = (evento, modo, info) => fetch('/api/push/registro', {method: 'POST', headers: {'Content-Type': 'application/json'},
-  body: JSON.stringify({evento, modo, info})}).catch(() => {});
+const CACHE = 'inspireia-v11';
 const BILHETES = 'inspireia-bilhetes';  // pedido de abrir os cartões, deixado ao tocar na notificação
 const BASE = ['/', '/css/hoje.css', '/js/hoje.js', '/js/app.js', '/js/notificacoes.js', '/conteudo/diario.js', '/img/inspireia-simbolo.svg', '/img/icone-192.png'];
 
@@ -40,7 +37,7 @@ self.addEventListener('push', e => {
   const modo = (/#meu-dia-(devocional|leitura|trilha)/.exec(url) || [])[1] || (/#meu-dia/.test(url) ? 'tudo' : null);
   const guardar = modo ? caches.open(BILHETES).then(c => c.put('/__chegou', new Response(JSON.stringify({modo, em: Date.now()}))))
     : Promise.resolve();
-  e.waitUntil(guardar.then(() => registrar('sw-push-chegou', modo)).then(() => self.registration.showNotification(m.title || 'Seu dia na InspireIA ☀️', {
+  e.waitUntil(guardar.then(() => self.registration.showNotification(m.title || 'Seu dia na InspireIA ☀️', {
     body: m.body || 'Seu devocional, a sabedoria do dia e o próximo passo já estão prontos.',
     icon: '/img/icone-192.png',
     badge: '/img/favicon-32.png',
@@ -57,8 +54,7 @@ self.addEventListener('notificationclick', e => {
   const modo = (/#meu-dia-(devocional|leitura|trilha)/.exec(alvo) || [])[1] || (/#meu-dia/.test(alvo) ? 'tudo' : null);
   const bilhete = modo ? caches.open(BILHETES).then(c => c.put('/__abrir', new Response(JSON.stringify({modo, em: Date.now()}))))
     : Promise.resolve();
-  e.waitUntil(bilhete.then(() => registrar('sw-tocou', modo)).then(() => self.clients.matchAll({type: 'window', includeUncontrolled: true})).then(abertas => {
-    registrar('sw-janelas', modo, String(abertas.length));
+  e.waitUntil(bilhete.then(() => self.clients.matchAll({type: 'window', includeUncontrolled: true})).then(abertas => {
     for (const c of abertas) {
       if (new URL(c.url).origin === self.location.origin && 'focus' in c) {
         const m = /#meu-dia-(devocional|leitura|trilha)/.exec(alvo);
