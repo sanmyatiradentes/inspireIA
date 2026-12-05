@@ -1,6 +1,7 @@
 // InspireIA — service worker: deixa o site instalável e o conteúdo do dia disponível sem internet.
 // Sempre busca a versão nova na rede; o cache só entra quando não há conexão. O chat (/api) nunca é guardado.
-const CACHE = 'inspireia-v6';
+const CACHE = 'inspireia-v7';
+const BILHETES = 'inspireia-bilhetes';  // pedido de abrir os cartões, deixado ao tocar na notificação
 const BASE = ['/', '/css/hoje.css', '/js/hoje.js', '/js/app.js', '/js/notificacoes.js', '/conteudo/diario.js', '/img/inspireia-simbolo.svg', '/img/icone-192.png'];
 
 self.addEventListener('install', e => {
@@ -9,7 +10,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== BILHETES).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -39,10 +40,15 @@ self.addEventListener('push', e => {
   }));
 });
 
+// O iPhone às vezes abre o app pela tela inicial, sem o endereço, ou só o traz para a frente:
+// por isso o toque deixa um "bilhete" (BILHETES) que a página lê ao abrir ou ao voltar para a frente.
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const alvo = new URL(e.notification.data && e.notification.data.url || '/#meu-dia', self.location.origin).href;
-  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(abertas => {
+  const modo = (/#meu-dia-(devocional|leitura|trilha)/.exec(alvo) || [])[1] || (/#meu-dia/.test(alvo) ? 'tudo' : null);
+  const bilhete = modo ? caches.open(BILHETES).then(c => c.put('/__abrir', new Response(JSON.stringify({modo, em: Date.now()}))))
+    : Promise.resolve();
+  e.waitUntil(bilhete.then(() => self.clients.matchAll({type: 'window', includeUncontrolled: true})).then(abertas => {
     for (const c of abertas) {
       if (new URL(c.url).origin === self.location.origin && 'focus' in c) {
         const m = /#meu-dia-(devocional|leitura|trilha)/.exec(alvo);

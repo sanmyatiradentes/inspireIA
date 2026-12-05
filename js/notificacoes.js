@@ -362,6 +362,20 @@
     if (e.key === 'ArrowLeft') irPara(-1);
   });
 
+  // Bilhete deixado pelo service worker ao tocar numa notificação (vale por 3 minutos, uma vez só).
+  function lerBilhete() {
+    if (!('caches' in window)) return Promise.resolve(null);
+    return caches.open('inspireia-bilhetes').then(function (c) {
+      return c.match('/__abrir').then(function (r) {
+        if (!r) return null;
+        return r.json().then(function (j) {
+          c.delete('/__abrir');
+          return j && Date.now() - j.em < 180000 ? j.modo : null;
+        });
+      });
+    }).catch(function () { return null; });
+  }
+
   function iniciar() {
     var t = $('md-trilho');
     t.addEventListener('scroll', function () { posicao(cartaoAtual()); }, {passive: true});
@@ -371,8 +385,14 @@
     // #meu-dia-devocional, -leitura e -trilha vêm de cada notificação; #meu-dia abre tudo.
     function modoDoEndereco(h) { var m = /^#meu-dia(?:-(devocional|leitura|trilha))?$/.exec(h || ''); return m ? (m[1] || 'tudo') : null; }
     var modo = modoDoEndereco(location.hash);
-    if (modo) abrirMeuDia(modo);
-    else if (instalado && ler('inspireia_meudia_visto', '') !== chaveData(hojeLocal())) setTimeout(function () { abrirMeuDia('tudo'); }, 700);
+    lerBilhete().then(function (doBilhete) {
+      if (doBilhete || modo) abrirMeuDia(doBilhete || modo);
+      else if (instalado && ler('inspireia_meudia_visto', '') !== chaveData(hojeLocal())) abrirMeuDia('tudo');
+    });
+    // app trazido de volta para a frente pela notificação
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') lerBilhete().then(function (m) { if (m) abrirMeuDia(m); });
+    });
     window.addEventListener('hashchange', function () { var m = modoDoEndereco(location.hash); if (m) abrirMeuDia(m); });
     if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
       if (e.data && e.data.abrir) abrirMeuDia(e.data.abrir);
