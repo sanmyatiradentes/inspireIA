@@ -145,6 +145,9 @@
 
   function vozPt() {
     var vozes = speechSynthesis.getVoices().filter(function (v) { return /^pt(-|_)BR/i.test(v.lang); });
+    // versões "Aprimorada"/"Premium" (baixadas nos Ajustes do iPhone) soam bem menos robóticas
+    var boa = vozes.filter(function (x) { return /aprimorad|enhanced|premium|natural|neural/i.test(x.name); })[0];
+    if (boa) return boa;
     var pref = ['Luciana', 'Google português do Brasil', 'Francisca', 'Thalita', 'Microsoft Maria'];
     for (var i = 0; i < pref.length; i++) {
       var v = vozes.filter(function (x) { return x.name.indexOf(pref[i]) === 0; })[0];
@@ -172,8 +175,35 @@
       speechSynthesis.speak(u);
     });
   }
+  // Áudios gravados (voz Aoede, conteudo/audios.js): tocados em sequência; sem eles, voz do aparelho.
+  var tocador = null;
+  function urlAudio(chave) {
+    var A = window.INSPIRE_AUDIOS;
+    return A && A.a && A.a[chave] ? A.base + A.a[chave] + '.mp3' : null;
+  }
+  function chavesAudio(qual) {
+    var n = numeroDia(dataDoDia()), mod = function (l) { return ((n % l.length) + l.length) % l.length; };
+    if (qual === 'dev') return ['dev:' + mod(C.devocional), 'ora:' + mod(C.devocional)];
+    if (qual === 'est') return ['est:' + mod(C.estoico)];
+    var area = C.areas.filter(function (a) { return a.area_id === areaAtual; })[0];
+    return ['area:' + area.area_id + ':' + mod(area.licoes)];
+  }
+  function tocarGravacao(qual, botao) {
+    var urls = chavesAudio(qual).map(urlAudio);
+    if (urls.some(function (u) { return !u; })) return false;
+    falando = true; marcarBotoes(botao, true);
+    (function proximo(i) {
+      if (i >= urls.length || !falando) { pararFala(); return; }
+      tocador = new Audio(urls[i]);
+      tocador.onended = function () { proximo(i + 1); };
+      tocador.onerror = function () { pararFala(); };
+      tocador.play().catch(function () { pararFala(); });
+    })(0);
+    return true;
+  }
   function pararFala() {
-    speechSynthesis.cancel();
+    if (tocador) { tocador.pause(); tocador.onended = tocador.onerror = null; tocador = null; }
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
     falando = false;
     marcarBotoes(null, false);
   }
@@ -300,7 +330,10 @@
     else if (b.id === 'hoje-prox') { desloc++; pararFala(); renderHoje(); }
     else if (b.id === 'hoje-voltar-hoje') { desloc = 0; pararFala(); renderHoje(); }
     else if (b.id === 'hj-ouvir-dia') falar(roteiro('dia'), b);
-    else if (b.dataset.ouvir) falar(roteiro(b.dataset.ouvir), b);
+    else if (b.dataset.ouvir) {
+      if (falando) pararFala();
+      else if (!tocarGravacao(b.dataset.ouvir, b)) falar(roteiro(b.dataset.ouvir), b);
+    }
     else if (b.dataset.conversar) inspireConversar(textoConversa(b.dataset.conversar));
     else if (b.dataset.area) { areaAtual = b.dataset.area; pararFala(); renderAreas(); }
     else if (b.dataset.trilha) abrirTrilha(b.dataset.trilha);

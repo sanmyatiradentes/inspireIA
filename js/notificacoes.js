@@ -23,6 +23,7 @@
   // Mesmo índice de js/hoje.js e do servidor: dias desde 1/1/2026.
   function numeroDia() { return Math.round((hojeLocal() - new Date(2026, 0, 1)) / 86400000); }
   function maiuscula(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  function indice(lista, n) { return ((n % lista.length) + lista.length) % lista.length; }
   function item(lista, n) { return lista[((n % lista.length) + lista.length) % lista.length]; }
 
   // O que entra na leitura: 'estoico' e as áreas marcadas; no começo, tudo.
@@ -124,6 +125,9 @@
   var falando = null;
   function vozPt() {
     var vozes = speechSynthesis.getVoices().filter(function (v) { return /^pt(-|_)BR/i.test(v.lang); });
+    // versões "Aprimorada"/"Premium" (baixadas nos Ajustes do iPhone) soam bem menos robóticas
+    var boa = vozes.filter(function (x) { return /aprimorad|enhanced|premium|natural|neural/i.test(x.name); })[0];
+    if (boa) return boa;
     var pref = ['Luciana', 'Google português do Brasil', 'Francisca', 'Thalita', 'Microsoft Maria'];
     for (var i = 0; i < pref.length; i++) {
       var v = vozes.filter(function (x) { return x.name.indexOf(pref[i]) === 0; })[0];
@@ -131,16 +135,34 @@
     }
     return vozes[0] || null;
   }
+  var tocador = null;  // áudio gravado (voz Aoede, Vercel Blob)
+  function urlAudio(chave) {
+    var A = window.INSPIRE_AUDIOS;
+    return A && A.a && A.a[chave] ? A.base + A.a[chave] + '.mp3' : null;
+  }
   function pararFala() {
+    if (tocador) { tocador.pause(); tocador.onended = tocador.onerror = null; tocador = null; }
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     if (falando) { falando.textContent = '🎧 Ouvir'; falando.classList.remove('falando'); }
     falando = null;
   }
   function ouvirCartao(botao) {
-    if (!('speechSynthesis' in window)) { alert('Seu aparelho não tem leitura em voz alta.'); return; }
     var era = falando === botao;
     pararFala();
     if (era) return;
+    var url = urlAudio(botao.dataset.mdOuvir);
+    if (url) {
+      tocador = new Audio(url);
+      falando = botao; botao.textContent = '⏹ Parar'; botao.classList.add('falando');
+      tocador.onended = function () { if (falando === botao) pararFala(); };
+      tocador.onerror = function () { pararFala(); vozDoAparelho(botao); };  // sem internet: voz do celular
+      tocador.play().catch(function () { pararFala(); vozDoAparelho(botao); });
+      return;
+    }
+    vozDoAparelho(botao);
+  }
+  function vozDoAparelho(botao) {
+    if (!('speechSynthesis' in window)) { alert('Seu aparelho não tem leitura em voz alta.'); return; }
     var copia = botao.closest('.md-card').cloneNode(true);
     [].forEach.call(copia.querySelectorAll('button, .tr-msg'), function (x) { x.remove(); });
     var texto = copia.innerText.replace(/[📖🙏🏛️🌱🧭↗]/g, ' ').replace(/·/g, ',');
@@ -330,27 +352,29 @@
     var capa = '<div class="md-capa"><img src="/img/icone-192.png" alt="" width="64" height="64"><p class="md-data">' + d.getDate() + ' de ' + MESES[d.getMonth()] + '</p>' +
       '<h2>' + titulo + '</h2><p>' + maiuscula(partes.join(', ').replace(/, ([^,]*)$/, ' e $1')) + '.</p><p class="md-dica">Deslize →</p></div>';
     var cards = [capa];
+    // cada cartão de conteúdo começa com <!--k:chave--> (chave do áudio gravado em conteudo/audios.js)
+    var iDev = indice(C.devocional, n), iEst = indice(C.estoico, n);
     if (comDev) cards.push(
-      '<div class="hj-tag">📖 Devocional</div><h3 class="hj-tit">' + esc(dev.tema) + '</h3>' +
+      '<!--k:dev:' + iDev + '--><div class="hj-tag">📖 Devocional</div><h3 class="hj-tit">' + esc(dev.tema) + '</h3>' +
         '<a class="hj-ref" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(dev.referencia) + ' <span>· ler na NTLH ↗</span></a>' +
         '<p class="hj-ideia">' + esc(dev.ideia_central) + '</p><p>' + esc(dev.reflexao) + '</p>',
-      '<div class="hj-tag">🙏 Oração e ação de hoje</div><h3 class="hj-tit">' + esc(dev.tema) + '</h3>' +
+      '<!--k:ora:' + iDev + '--><div class="hj-tag">🙏 Oração e ação de hoje</div><h3 class="hj-tit">' + esc(dev.tema) + '</h3>' +
         '<div class="hj-oracao md-oracao"><strong>Oração</strong><p>' + esc(dev.oracao) + '</p></div>' +
         '<div class="hj-acao"><strong>Ação de hoje</strong><p>' + esc(dev.acao) + '</p></div>');
     if (comEst) cards.push(
-      '<div class="hj-tag">🏛️ Sabedoria estoica</div><blockquote class="hj-frase">' + esc(est.frase) + '</blockquote>' +
+      '<!--k:est:' + iEst + '--><div class="hj-tag">🏛️ Sabedoria estoica</div><blockquote class="hj-frase">' + esc(est.frase) + '</blockquote>' +
         '<div class="hj-autor">' + esc(est.autor) + ' — <em>' + esc(est.obra) + '</em></div><p>' + esc(est.aplicacao) + '</p>' +
         '<div class="hj-acao"><strong>Exercício</strong><p>' + esc(est.pratica) + '</p></div>');
     if (comLeit) areas.forEach(function (area) {
       var l = item(area.licoes, n);
-      cards.push('<div class="hj-tag">🌱 ' + esc(area.area_nome) + '</div><h3 class="hj-tit">' + esc(l.titulo) + '</h3>' +
+      cards.push('<!--k:area:' + area.area_id + ':' + indice(area.licoes, n) + '--><div class="hj-tag">🌱 ' + esc(area.area_nome) + '</div><h3 class="hj-tit">' + esc(l.titulo) + '</h3>' +
         '<div class="hj-autor">' + esc(l.fonte) + '</div><p>' + esc(l.ideia) + '</p>' +
         '<div class="hj-acao"><strong>Pratique hoje</strong><p>' + esc(l.pratica) + '</p></div><p class="hj-pergunta">' + esc(l.pergunta) + '</p>');
     });
     if (comTri && ta) trilhasAtivas().forEach(function (x) {
       var feitoHoje = x.s.feitos.indexOf(chaveData(d)) !== -1;
       var i = feitoHoje ? x.s.feitos.length - 1 : Math.min(x.s.feitos.length, 20), dia = x.t.dias[i];
-      cards.push('<div class="hj-tag">🧭 Trilha · ' + esc(x.t.nome) + '</div><div class="tr-dia-num">Dia ' + (i + 1) + ' de 21</div>' +
+      cards.push('<!--k:tri:' + x.t.id + ':' + i + '--><div class="hj-tag">🧭 Trilha · ' + esc(x.t.nome) + '</div><div class="tr-dia-num">Dia ' + (i + 1) + ' de 21</div>' +
         '<h3 class="hj-tit">' + esc(dia.titulo) + '</h3><p>' + esc(dia.acao) + '</p><p class="tr-pq"><strong>Por quê:</strong> ' + esc(dia.por_que) + '</p>' +
         (feitoHoje ? '<p class="tr-msg">✓ Você já fez o passo de hoje. O próximo libera amanhã.</p>'
           : '<button class="btn-primary" data-feito="' + esc(x.t.id) + '">✓ Fiz hoje</button>') +
@@ -365,7 +389,8 @@
     }
     // botão 🎧 Ouvir no topo de cada cartão de conteúdo (não na capa nem no encerramento)
     cards = cards.map(function (c) {
-      return /^<div class="md-capa/.test(c) ? c : '<button class="hj-btn md-ouvir" data-md-ouvir="1">🎧 Ouvir</button>' + c;
+      var k = /^<!--k:([^>]+)-->/.exec(c);
+      return /^<div class="md-capa/.test(c) ? c : '<button class="hj-btn md-ouvir" data-md-ouvir="' + (k ? esc(k[1]) : '1') + '">🎧 Ouvir</button>' + c;
     });
     cards.push('<div class="md-capa"><h2>Bom dia de propósito 💕</h2><p>Quer conversar sobre algo que leu hoje ou sobre o que está vivendo?</p>' +
       '<button class="btn-primary" data-md-chat="1">Conversar com a InspireIA</button>' +
