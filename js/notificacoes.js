@@ -320,7 +320,7 @@
         await ativar(pedido);
         var teste = '';
         if (!jaLigado) {  // como no Integra: ao ligar, chega uma notificação de exemplo na hora
-          try { await chamar('POST', '/api/push/teste', {inscricao: (await inscricaoAtual()).toJSON()}); teste = ' Chegou uma notificação de exemplo.'; } catch (er2) {}
+          try { await chamar('POST', '/api/push/teste', {inscricao: (await inscricaoAtual()).toJSON(), confirmar: true}); teste = ' Chegou uma notificação confirmando os horários.'; } catch (er2) {}
         }
         var resumo = [];
         if (cfg.dev.on) resumo.push('📖 devocional às ' + cfg.dev.hora);
