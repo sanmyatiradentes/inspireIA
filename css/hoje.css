@@ -192,3 +192,4 @@ body.md-aberto{overflow:hidden;}
 .lb-liga{display:flex;align-items:center;gap:.5rem;font-size:.98rem;color:var(--navy);cursor:pointer;}
 .lb-liga input{accent-color:var(--red);width:20px;height:20px;}
 .lb-expl{font-size:.8rem!important;color:rgba(13,17,23,.6)!important;margin:.2rem 0 .1rem!important;text-align:left!important;}
+body.md-aberto .wafab{display:none;}

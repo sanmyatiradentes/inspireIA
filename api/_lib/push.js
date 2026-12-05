@@ -13,7 +13,8 @@ async function banco() {
     trilha TEXT, trilha_feitos INTEGER, trilha_ultimo TEXT,
     ultimo_envio TEXT, criado TEXT, atualizado TEXT)`);
   // Segundo lembrete (devocional), com horário próprio; "hora"/"ultimo_envio" ficam para a leitura.
-  for (const col of ['dev_hora TEXT', 'dev_on INTEGER DEFAULT 1', 'leit_on INTEGER DEFAULT 1', 'ultimo_dev TEXT']) {
+  for (const col of ['dev_hora TEXT', 'dev_on INTEGER DEFAULT 1', 'leit_on INTEGER DEFAULT 1', 'ultimo_dev TEXT',
+    'trilha_hora TEXT', 'trilha_on INTEGER DEFAULT 1', 'ultimo_trilha TEXT']) {
     try { await db.execute(`ALTER TABLE inscricoes ADD COLUMN ${col}`); } catch (e) { /* coluna já existe */ }
   }
   return db;
@@ -45,7 +46,7 @@ function mensagemDevocional(insc, data) {
     url: '/?app=1#meu-dia-devocional', tag: 'inspireia-dev-' + data };
 }
 
-// 📚 Lembrete da leitura: sabedoria estoica e áreas escolhidas + passo da trilha.
+// 📚 Lembrete da leitura: sabedoria estoica e áreas escolhidas.
 function mensagemLeitura(insc, data) {
   const n = numeroDia(data);
   const ids = String(insc.area || '').split(',');
@@ -55,10 +56,7 @@ function mensagemLeitura(insc, data) {
   if (comEstoico) linhas.push(`🏛️ Sabedoria estoica: ${item(C.estoico, n).autor}`);
   if (marcadas.length) linhas.push(`🌱 ${marcadas[0].nome}: ${item(marcadas[0].licoes, n)}` +
     (marcadas.length > 1 ? ` (+${marcadas.length - 1} ${marcadas.length === 2 ? 'área' : 'áreas'})` : ''));
-  const t = insc.trilha && C.trilhas.find(x => x.id === insc.trilha);
-  const feitos = Number(insc.trilha_feitos || 0);
-  if (t && feitos < 21 && insc.trilha_ultimo !== data) linhas.push(`🧭 Dia ${feitos + 1} de ${t.nome}: ${t.dias[feitos]}`);
-  if (!linhas.length && !marcadas.length && !insc.area) linhas.push('🌱 Seus aprendizados do dia');
+  if (!linhas.length && !insc.area) linhas.push('🌱 Seus aprendizados do dia');
   return { title: '📚 Sua leitura do dia', body: linhas.join('\n') || 'Seus textos de hoje já estão prontos.',
     url: '/?app=1#meu-dia-leitura', tag: 'inspireia-leit-' + data };
 }
@@ -84,4 +82,13 @@ function lerCorpo(req) {
   return b;
 }
 
-module.exports = { banco, agoraLocal, mensagemDevocional, mensagemLeitura, enviar, lerCorpo };
+// 🧭 Lembrete da trilha: só se há trilha em andamento e o passo de hoje ainda não foi feito.
+function mensagemTrilha(insc, data) {
+  const t = insc.trilha && C.trilhas.find(x => x.id === insc.trilha);
+  const feitos = Number(insc.trilha_feitos || 0);
+  if (!t || feitos >= 21 || insc.trilha_ultimo === data) return null;
+  return { title: `🧭 Dia ${feitos + 1} de 21 · ${t.nome}`, body: `${t.dias[feitos]}\nUm passo pequeno, hoje.`,
+    url: '/?app=1#meu-dia-trilha', tag: 'inspireia-tri-' + data };
+}
+
+module.exports = { banco, agoraLocal, mensagemDevocional, mensagemLeitura, mensagemTrilha, enviar, lerCorpo };

@@ -318,6 +318,9 @@
     }
   });
 
+  // trilha escolhida no painel do lembrete (js/notificacoes.js): atualiza os cartões das trilhas
+  document.addEventListener('inspireia:trilha-escolhida', function () { renderTrilhas(); });
+
   function iniciar() {
     var seq = registrarVisita();
     $('hoje-seq').textContent = seq > 1 ? '🔥 ' + seq + ' dias seguidos' : '✨ Comece sua sequência hoje';
