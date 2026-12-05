@@ -1,13 +1,17 @@
-// Envia agora a notificação do dia para o próprio aparelho (botão "Enviar teste").
-const { banco, agoraLocal, mensagemDoDia, enviar, lerCorpo } = require('../_lib/push');
+// Envia agora, para o próprio aparelho, os lembretes que estão ligados (botão "Enviar um teste agora").
+const { banco, agoraLocal, mensagemDevocional, mensagemLeitura, enviar, lerCorpo } = require('../_lib/push');
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ erro: 'Método não permitido.' });
   const endpoint = (lerCorpo(req).inscricao || {}).endpoint;
   const db = await banco();
   const r = await db.execute({ sql: 'SELECT * FROM inscricoes WHERE endpoint = ?', args: [endpoint || ''] });
-  if (!r.rows[0]) return res.status(404).json({ erro: 'Ative o lembrete antes de testar.' });
-  const insc = r.rows[0];
-  const status = await enviar(insc, mensagemDoDia(insc, agoraLocal(insc.fuso).data));
-  return res.status(status === 'ok' ? 200 : 502).json({ status });
+  if (!r.rows[0]) return res.status(404).json({ erro: 'Ligue os lembretes antes de testar.' });
+  const insc = r.rows[0], data = agoraLocal(insc.fuso).data;
+  const msgs = [];
+  if (Number(insc.dev_on ?? 1) && insc.dev_hora) msgs.push(mensagemDevocional(insc, data));
+  if (Number(insc.leit_on ?? 1)) msgs.push(mensagemLeitura(insc, data));
+  const status = [];
+  for (const m of msgs) status.push(await enviar(insc, m));
+  return res.status(status.every(s => s === 'ok') ? 200 : 502).json({ status });
 };

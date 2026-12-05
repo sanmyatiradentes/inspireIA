@@ -1,6 +1,6 @@
 // InspireIA — service worker: deixa o site instalável e o conteúdo do dia disponível sem internet.
 // Sempre busca a versão nova na rede; o cache só entra quando não há conexão. O chat (/api) nunca é guardado.
-const CACHE = 'inspireia-v4';
+const CACHE = 'inspireia-v5';
 const BASE = ['/', '/css/hoje.css', '/js/hoje.js', '/js/app.js', '/js/notificacoes.js', '/conteudo/diario.js', '/img/inspireia-simbolo.svg', '/img/icone-192.png'];
 
 self.addEventListener('install', e => {
@@ -45,7 +45,8 @@ self.addEventListener('notificationclick', e => {
   e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(abertas => {
     for (const c of abertas) {
       if (new URL(c.url).origin === self.location.origin && 'focus' in c) {
-        c.postMessage({abrir: 'meu-dia'});
+        const m = /#meu-dia-(devocional|leitura)/.exec(alvo);
+        c.postMessage({abrir: m ? m[1] : 'tudo'});
         return c.focus();
       }
     }

@@ -12,6 +12,10 @@ async function banco() {
     hora TEXT NOT NULL, fuso TEXT NOT NULL, area TEXT,
     trilha TEXT, trilha_feitos INTEGER, trilha_ultimo TEXT,
     ultimo_envio TEXT, criado TEXT, atualizado TEXT)`);
+  // Segundo lembrete (devocional), com horário próprio; "hora"/"ultimo_envio" ficam para a leitura.
+  for (const col of ['dev_hora TEXT', 'dev_on INTEGER DEFAULT 1', 'leit_on INTEGER DEFAULT 1', 'ultimo_dev TEXT']) {
+    try { await db.execute(`ALTER TABLE inscricoes ADD COLUMN ${col}`); } catch (e) { /* coluna já existe */ }
+  }
   return db;
 }
 
@@ -34,18 +38,29 @@ function numeroDia(data) {
 }
 const item = (lista, n) => lista[((n % lista.length) + lista.length) % lista.length];
 
-function mensagemDoDia(insc, data) {
+// 📖 Lembrete do devocional: passagem do dia, oração e ação.
+function mensagemDevocional(insc, data) {
+  const dev = item(C.devocional, numeroDia(data));
+  return { title: '📖 Seu devocional de hoje', body: `${dev.tema} (${dev.referencia})\n🙏 Oração e ação de hoje`,
+    url: '/?app=1#meu-dia-devocional', tag: 'inspireia-dev-' + data };
+}
+
+// 📚 Lembrete da leitura: sabedoria estoica e áreas escolhidas + passo da trilha.
+function mensagemLeitura(insc, data) {
   const n = numeroDia(data);
-  const dev = item(C.devocional, n), est = item(C.estoico, n);
   const ids = String(insc.area || '').split(',');
-  const areas = C.areas.filter(a => ids.includes(a.id));
-  const lista = areas.length ? areas : C.areas;
-  const linhas = [`📖 ${dev.tema} (${dev.referencia}) · 🙏 oração do dia`, `🏛️ ${est.autor}`,
-    `🌱 ${lista[0].nome}: ${item(lista[0].licoes, n)}` + (lista.length > 1 ? ` (+${lista.length - 1} ${lista.length === 2 ? 'área' : 'áreas'})` : '')];
+  const marcadas = C.areas.filter(a => ids.includes(a.id));
+  const comEstoico = !insc.area || ids.includes('estoico');
+  const linhas = [];
+  if (comEstoico) linhas.push(`🏛️ Sabedoria estoica: ${item(C.estoico, n).autor}`);
+  if (marcadas.length) linhas.push(`🌱 ${marcadas[0].nome}: ${item(marcadas[0].licoes, n)}` +
+    (marcadas.length > 1 ? ` (+${marcadas.length - 1} ${marcadas.length === 2 ? 'área' : 'áreas'})` : ''));
   const t = insc.trilha && C.trilhas.find(x => x.id === insc.trilha);
   const feitos = Number(insc.trilha_feitos || 0);
   if (t && feitos < 21 && insc.trilha_ultimo !== data) linhas.push(`🧭 Dia ${feitos + 1} de ${t.nome}: ${t.dias[feitos]}`);
-  return { title: 'Seu dia na InspireIA ☀️', body: linhas.join('\n'), url: '/?app=1#meu-dia', tag: 'inspireia-dia-' + data };
+  if (!linhas.length && !marcadas.length && !insc.area) linhas.push('🌱 Seus aprendizados do dia');
+  return { title: '📚 Sua leitura do dia', body: linhas.join('\n') || 'Seus textos de hoje já estão prontos.',
+    url: '/?app=1#meu-dia-leitura', tag: 'inspireia-leit-' + data };
 }
 
 async function enviar(insc, msg) {
@@ -69,4 +84,4 @@ function lerCorpo(req) {
   return b;
 }
 
-module.exports = { banco, agoraLocal, mensagemDoDia, enviar, lerCorpo };
+module.exports = { banco, agoraLocal, mensagemDevocional, mensagemLeitura, enviar, lerCorpo };

@@ -188,3 +188,7 @@ body.md-aberto{overflow:hidden;}
 .lb-area input{accent-color:var(--red);width:18px;height:18px;flex-shrink:0;}
 @media(max-width:380px){.lb-areas{grid-template-columns:1fr;}}
 .md-card .md-oracao p{font-size:1.02rem;line-height:1.75;}
+.lb-bloco{text-align:left;border:1px solid rgba(194,24,91,.18);border-radius:12px;padding:.8rem .85rem .5rem;margin:.7rem 0;background:#fff;}
+.lb-liga{display:flex;align-items:center;gap:.5rem;font-size:.98rem;color:var(--navy);cursor:pointer;}
+.lb-liga input{accent-color:var(--red);width:20px;height:20px;}
+.lb-expl{font-size:.8rem!important;color:rgba(13,17,23,.6)!important;margin:.2rem 0 .1rem!important;text-align:left!important;}
