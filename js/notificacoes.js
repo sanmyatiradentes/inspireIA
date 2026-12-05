@@ -247,7 +247,8 @@
           try { await chamar('POST', '/api/push/teste', {inscricao: (await inscricaoAtual()).toJSON()}); teste = ' Chegou uma notificação de exemplo.'; } catch (er2) {}
         }
         estado('🔔 Pronto! Você vai receber seu dia todos os dias às ' + hora + '.' + teste);
-        setTimeout(abrirPainel, 2500);
+        // fecha o painel e já mostra o dia de hoje com as áreas escolhidas
+        setTimeout(function () { $('lembrete').hidden = true; abrirMeuDia(); }, 1800);
       }
       catch (er) { estado(er.message, true); }
       b.disabled = false;
