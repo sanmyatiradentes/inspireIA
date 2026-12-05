@@ -83,9 +83,11 @@
     return j;
   }
 
-  async function ativar() {
-    var perm = await Notification.requestPermission();
-    if (perm !== 'granted') throw new Error('As notificações foram bloqueadas. Libere nas configurações do navegador ou do celular e tente de novo.');
+  // perm: a promessa de Notification.requestPermission(), pedida no mesmo instante do toque
+  // (o iPhone recusa em silêncio se houver qualquer espera antes do pedido).
+  async function ativar(perm) {
+    perm = await perm;
+    if (perm !== 'granted') throw new Error('As notificações foram bloqueadas. No iPhone: Ajustes › Notificações › InspireIA › Permitir Notificações. No Android: toque no cadeado ao lado do endereço › Notificações › Permitir. Depois tente de novo.');
     var reg = await navigator.serviceWorker.ready;
     var insc = await reg.pushManager.getSubscription();
     if (!insc) {
@@ -233,12 +235,13 @@
       var hora = $('lb-hora').value || '07:00';
       var marcadas = [].map.call(document.querySelectorAll('input[name="lb-area"]:checked'), function (x) { return x.value; });
       if (!marcadas.length) { estado('Marque pelo menos uma área.', true); return; }
+      var pedido = Notification.permission === 'granted' ? Promise.resolve('granted') : Notification.requestPermission();
       gravar('inspireia_lembrete', {hora: hora});
       gravar('inspireia_areas', marcadas);
       b.disabled = true; estado('Ligando…');
       try {
         var jaLigado = !!(await inscricaoAtual()) && Notification.permission === 'granted';
-        await ativar();
+        await ativar(pedido);
         var teste = '';
         if (!jaLigado) {  // como no Integra: ao ligar, chega uma notificação de exemplo na hora
           try { await chamar('POST', '/api/push/teste', {inscricao: (await inscricaoAtual()).toJSON()}); teste = ' Chegou uma notificação de exemplo.'; } catch (er2) {}
