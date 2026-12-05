@@ -187,12 +187,23 @@
 
   function abrirMeuDia() {
     var cards = cartoesDoDia();
-    $('md-trilho').innerHTML = cards.map(function (c) { return '<section class="md-card"><div class="md-dentro">' + c + '</div></section>'; }).join('');
+    $('md-trilho').innerHTML = cards.map(function (c) { return '<section class="md-card">' + c + '</section>'; }).join('');
     $('md-pontos').innerHTML = cards.map(function (_, i) { return '<span' + (i === 0 ? ' class="ativo"' : '') + '></span>'; }).join('');
     $('meu-dia').hidden = false;
     document.body.classList.add('md-aberto');
     $('md-trilho').scrollLeft = 0;
+    posicao(0);
+    gravar('inspireia_meudia_visto', chaveData(hojeLocal()));
   }
+
+  // Bolinhas e botões acompanham o cartão da vez (como os parabéns do Integra).
+  function posicao(i) {
+    var total = $('md-pontos').children.length;
+    [].forEach.call($('md-pontos').children, function (p, k) { p.classList.toggle('ativo', k === i); });
+    $('md-voltar').hidden = i === 0;
+    $('md-proximo').textContent = i >= total - 1 ? 'Continuar 💕' : 'Próximo';
+  }
+  function cartaoAtual() { var t = $('md-trilho'); return Math.round(t.scrollLeft / t.clientWidth); }
 
   function fecharMeuDia() {
     $('meu-dia').hidden = true;
@@ -217,7 +228,16 @@
       gravar('inspireia_lembrete', {hora: hora});
       try { localStorage.setItem('inspireia_area', area); } catch (er) {}
       b.disabled = true; estado('Ligando…');
-      try { await ativar(); estado('🔔 Pronto! Você vai receber seu dia todos os dias às ' + hora + '.'); setTimeout(abrirPainel, 1400); }
+      try {
+        var jaLigado = !!(await inscricaoAtual()) && Notification.permission === 'granted';
+        await ativar();
+        var teste = '';
+        if (!jaLigado) {  // como no Integra: ao ligar, chega uma notificação de exemplo na hora
+          try { await chamar('POST', '/api/push/teste', {inscricao: (await inscricaoAtual()).toJSON()}); teste = ' Chegou uma notificação de exemplo.'; } catch (er2) {}
+        }
+        estado('🔔 Pronto! Você vai receber seu dia todos os dias às ' + hora + '.' + teste);
+        setTimeout(abrirPainel, 2500);
+      }
       catch (er) { estado(er.message, true); }
       b.disabled = false;
     }
@@ -234,7 +254,7 @@
     else if (b.id === 'hj-meu-dia') abrirMeuDia();
     else if (b.dataset.mdFechar) fecharMeuDia();
     else if (b.dataset.mdAnt) irPara(-1);
-    else if (b.dataset.mdProx) irPara(1);
+    else if (b.dataset.mdProx) { if (cartaoAtual() >= $('md-pontos').children.length - 1) fecharMeuDia(); else irPara(1); }
     else if (b.dataset.mdChat) { fecharMeuDia(); if (window.inspireConversar) inspireConversar(''); }
     else if (b.dataset.mdTrilha) {
       fecharMeuDia();
@@ -252,12 +272,14 @@
 
   function iniciar() {
     var t = $('md-trilho');
-    t.addEventListener('scroll', function () {
-      var i = Math.round(t.scrollLeft / t.clientWidth);
-      [].forEach.call($('md-pontos').children, function (p, k) { p.classList.toggle('ativo', k === i); });
-    }, {passive: true});
-    // Notificação tocada: abre direto nos cartões.
+    t.addEventListener('scroll', function () { posicao(cartaoAtual()); }, {passive: true});
+    $('meu-dia').addEventListener('click', function (e) { if (e.target === this) fecharMeuDia(); });
+    // Notificação tocada: abre direto nos cartões. Sem notificação: abre sozinho uma vez por dia
+    // para quem já conhece a InspireIA (app instalado ou visita anterior) — nunca na primeira visita.
+    var conhece = instalado || ler('inspireia_visitou', false);
+    gravar('inspireia_visitou', true);
     if (location.hash === '#meu-dia') abrirMeuDia();
+    else if (conhece && ler('inspireia_meudia_visto', '') !== chaveData(hojeLocal())) setTimeout(abrirMeuDia, 700);
     window.addEventListener('hashchange', function () { if (location.hash === '#meu-dia') abrirMeuDia(); });
     if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
       if (e.data && e.data.abrir === 'meu-dia') abrirMeuDia();

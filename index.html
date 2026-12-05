@@ -1466,15 +1466,20 @@ footer a:hover{text-decoration:underline;}
   <div class="ajuda-caixa lb-caixa" id="lembrete-caixa"></div>
 </div>
 
-<!-- SEU DIA EM CARTÕES (aberto pela notificação) -->
-<div class="meu-dia" id="meu-dia" hidden>
-  <div class="md-topo">
-    <div class="md-pontos" id="md-pontos"></div>
-    <button class="md-fechar" data-md-fechar="1" aria-label="Fechar">×</button>
+<!-- SEU DIA EM CARTÕES (ao abrir o app e ao tocar na notificação), no estilo dos parabéns do Integra -->
+<div class="meu-dia" id="meu-dia" hidden role="dialog" aria-modal="true" aria-label="Seu dia na InspireIA">
+  <div class="md-janela">
+    <div class="md-topo">
+      <img src="/img/inspireia-simbolo.svg" alt="" width="34" height="34">
+      <div class="md-pontos" id="md-pontos"></div>
+      <button class="md-fechar" data-md-fechar="1" aria-label="Fechar">×</button>
+    </div>
+    <div class="md-trilho" id="md-trilho"></div>
+    <div class="md-rodape">
+      <button class="hj-btn discreto" data-md-ant="1" id="md-voltar">‹ Voltar</button>
+      <button class="btn-primary" data-md-prox="1" id="md-proximo">Próximo</button>
+    </div>
   </div>
-  <div class="md-trilho" id="md-trilho"></div>
-  <button class="md-seta md-ant" data-md-ant="1" aria-label="Anterior">‹</button>
-  <button class="md-seta md-prox" data-md-prox="1" aria-label="Próximo">›</button>
 </div>
 
 <div class="ajuda-instalar" id="ajuda-instalar" hidden>

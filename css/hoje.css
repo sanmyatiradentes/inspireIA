@@ -156,27 +156,29 @@ footer.rod .rod-email{font-size:.8rem;}
 .lb-botoes .btn-primary{justify-content:center;width:100%;}
 .lb-priv{font-size:.72rem!important;color:rgba(13,17,23,.5)!important;margin-top:.8rem!important;}
 
-/* SEU DIA EM CARTÕES */
+/* SEU DIA EM CARTÕES — janela sobre o véu, como os parabéns do Integra */
 body.md-aberto{overflow:hidden;}
-.meu-dia{position:fixed;inset:0;z-index:500;background:linear-gradient(160deg,#2b0a1b,#632240);display:flex;flex-direction:column;}
+.meu-dia{position:fixed;inset:0;z-index:500;background:rgba(43,10,27,.55);display:flex;align-items:center;justify-content:center;padding:16px;}
 .meu-dia[hidden]{display:none;}
-.md-topo{display:flex;align-items:center;gap:.8rem;padding:calc(.7rem + env(safe-area-inset-top)) 1rem .6rem;}
-.md-pontos{flex:1;display:flex;gap:4px;}
-.md-pontos span{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.28);transition:background .2s;}
-.md-pontos span.ativo{background:#fff;}
-.md-fechar{background:none;border:none;color:#fff;font-size:1.9rem;line-height:1;cursor:pointer;padding:0 .2rem;}
-.md-trilho{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;}
+.md-janela{background:#fff;border-radius:18px;border-top:5px solid var(--red);width:100%;max-width:460px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3);animation:md-sobe .45s cubic-bezier(.2,1.4,.4,1);}
+@keyframes md-sobe{from{transform:translateY(30px) scale(.9);opacity:0;}}
+.md-topo{display:flex;align-items:center;gap:.7rem;padding:.8rem .9rem .5rem;}
+.md-topo img{border-radius:9px;flex-shrink:0;}
+.md-pontos{flex:1;display:flex;justify-content:center;gap:6px;}
+.md-pontos span{width:8px;height:8px;border-radius:50%;background:#ecd3dd;transition:background .2s,transform .2s;}
+.md-pontos span.ativo{background:var(--red);transform:scale(1.25);}
+.md-fechar{background:none;border:none;color:rgba(13,17,23,.4);font-size:1.8rem;line-height:1;cursor:pointer;padding:0 .2rem;}
+.md-trilho{flex:1;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;}
 .md-trilho::-webkit-scrollbar{display:none;}
-.md-card{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;padding:.4rem 1rem calc(1.4rem + env(safe-area-inset-bottom));}
-.md-dentro{max-width:620px;margin:0 auto;background:#fff;border-radius:18px;padding:1.4rem 1.3rem;box-shadow:0 10px 40px rgba(0,0,0,.25);}
-.md-dentro p{font-size:.95rem;line-height:1.75;color:rgba(13,17,23,.8);margin-bottom:.9rem;}
-.md-dentro .btn-primary{width:100%;justify-content:center;margin:.4rem 0;}
-.md-dentro .hj-btn{width:100%;margin-top:.3rem;}
-.md-capa{text-align:center;padding:1.5rem 0;}
+.md-card{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overscroll-behavior-y:contain;padding:.3rem 1.3rem 1rem;}
+.md-card p{font-size:.95rem;line-height:1.7;color:rgba(13,17,23,.8);margin-bottom:.8rem;}
+.md-card .btn-primary{width:100%;justify-content:center;margin:.4rem 0;}
+.md-card .hj-btn{width:100%;margin-top:.3rem;}
+.md-capa{text-align:center;padding:1.2rem 0 .4rem;}
 .md-capa img{border-radius:16px;margin-bottom:.8rem;}
-.md-capa h2{font-family:'Cormorant Garamond',serif;font-size:2rem;color:var(--navy);line-height:1.15;margin-bottom:.8rem;}
+.md-capa h2{font-family:'Cormorant Garamond',serif;font-size:1.9rem;color:var(--navy);line-height:1.15;margin-bottom:.7rem;}
 .md-data{font-size:.75rem!important;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--red)!important;margin-bottom:.3rem!important;}
 .md-dica{font-weight:600;color:var(--red)!important;}
-.md-seta{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,255,255,.15);color:#fff;font-size:1.6rem;cursor:pointer;display:none;}
-.md-ant{left:1rem;}.md-prox{right:1rem;}
-@media(min-width:900px){.md-seta{display:block;}}
+.md-rodape{display:flex;gap:.5rem;padding:.7rem .9rem calc(.8rem + env(safe-area-inset-bottom));border-top:1px solid var(--border);}
+.md-rodape .btn-primary{flex:1;justify-content:center;}
+.md-rodape .hj-btn[hidden]{display:none;}
