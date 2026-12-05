@@ -11,7 +11,7 @@
   var desloc = 0;          // dias de distância de hoje (setas ‹ ›)
   var areaAtual = C.areas[0].area_id;
   try {  // área preferida escolhida no lembrete diário abre primeiro
-    var pref = localStorage.getItem('inspireia_area');
+    var pref = (JSON.parse(localStorage.getItem('inspireia_areas') || '[]') || [])[0];
     if (pref && C.areas.some(function (a) { return a.area_id === pref; })) areaAtual = pref;
   } catch (e) {}
 

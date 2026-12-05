@@ -37,8 +37,11 @@ const item = (lista, n) => lista[((n % lista.length) + lista.length) % lista.len
 function mensagemDoDia(insc, data) {
   const n = numeroDia(data);
   const dev = item(C.devocional, n), est = item(C.estoico, n);
-  const area = C.areas.find(a => a.id === insc.area) || C.areas[0];
-  const linhas = [`📖 ${dev.tema} (${dev.referencia})`, `🏛️ ${est.autor}`, `🌱 ${area.nome}: ${item(area.licoes, n)}`];
+  const ids = String(insc.area || '').split(',');
+  const areas = C.areas.filter(a => ids.includes(a.id));
+  const lista = areas.length ? areas : C.areas;
+  const linhas = [`📖 ${dev.tema} (${dev.referencia}) · 🙏 oração do dia`, `🏛️ ${est.autor}`,
+    `🌱 ${lista[0].nome}: ${item(lista[0].licoes, n)}` + (lista.length > 1 ? ` (+${lista.length - 1} ${lista.length === 2 ? 'área' : 'áreas'})` : '')];
   const t = insc.trilha && C.trilhas.find(x => x.id === insc.trilha);
   const feitos = Number(insc.trilha_feitos || 0);
   if (t && feitos < 21 && insc.trilha_ultimo !== data) linhas.push(`🧭 Dia ${feitos + 1} de ${t.nome}: ${t.dias[feitos]}`);

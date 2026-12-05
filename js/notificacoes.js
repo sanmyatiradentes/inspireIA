@@ -23,10 +23,11 @@
   function numeroDia() { return Math.round((hojeLocal() - new Date(2026, 0, 1)) / 86400000); }
   function item(lista, n) { return lista[((n % lista.length) + lista.length) % lista.length]; }
 
-  function areaPreferida() {
-    var id = null;
-    try { id = localStorage.getItem('inspireia_area'); } catch (e) {}
-    return C.areas.filter(function (a) { return a.area_id === id; })[0] || C.areas[0];
+  // Áreas escolhidas para o "Seu dia" (várias); no começo, todas.
+  function areasEscolhidas() {
+    var ids = ler('inspireia_areas', null);
+    var lista = Array.isArray(ids) ? C.areas.filter(function (a) { return ids.indexOf(a.area_id) !== -1; }) : [];
+    return lista.length ? lista : C.areas.slice();
   }
 
   // Trilha em andamento com o passo mais recente (é ela que aparece no lembrete).
@@ -67,7 +68,7 @@
       inscricao: insc.toJSON(),
       hora: cfg.hora,
       fuso: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Manaus',
-      area: areaPreferida().area_id,
+      area: areasEscolhidas().map(function (a) { return a.area_id; }).join(','),
       trilha: ta ? ta.t.id : null,
       trilha_feitos: ta ? ta.s.feitos.length : null,
       trilha_ultimo: ta ? (ta.s.feitos[ta.s.feitos.length - 1] || null) : null,
@@ -129,18 +130,19 @@
       '<button class="tr-fechar" data-lb-fechar="1" aria-label="Fechar">×</button>' +
       '<img src="/img/icone-192.png" alt="" width="52" height="52">' +
       '<h3>Receber meu dia</h3>' +
-      '<p class="lb-sub">Todo dia, no horário que você escolher, uma notificação abre o devocional, a sabedoria estoica, o aprendizado da sua área e o passo da sua trilha.</p>' +
+      '<p class="lb-sub">Todo dia, no horário que você escolher, uma notificação abre o devocional com a oração, a sabedoria estoica, os aprendizados das áreas que você marcar e o passo da sua trilha.</p>' +
       aviso +
       '<label class="lb-campo">Horário<input type="time" id="lb-hora" value="' + esc(cfg.hora) + '" step="900"></label>' +
-      '<label class="lb-campo">Área preferida<select id="lb-area">' + C.areas.map(function (a) {
-        return '<option value="' + esc(a.area_id) + '"' + (a.area_id === areaPreferida().area_id ? ' selected' : '') + '>' + esc(a.area_nome) + '</option>';
-      }).join('') + '</select></label>' +
+      '<div class="lb-campo">Áreas que quero receber <small>(marque quantas quiser)</small><div class="lb-areas">' + C.areas.map(function (a) {
+        var on = areasEscolhidas().some(function (x) { return x.area_id === a.area_id; });
+        return '<label class="lb-area"><input type="checkbox" name="lb-area" value="' + esc(a.area_id) + '"' + (on ? ' checked' : '') + '> ' + esc(a.area_nome) + '</label>';
+      }).join('') + '</div></div>' +
       '<p class="lb-estado" id="lb-estado">' + (ligado ? '🔔 Lembrete ligado às ' + esc(cfg.hora) + '.' : 'Lembrete desligado.') + '</p>' +
       '<div class="lb-botoes">' +
         (suporta ? '<button class="btn-primary" data-lb-salvar="1">' + (ligado ? 'Salvar' : '🔔 Ligar lembrete') + '</button>' : '') +
         (ligado ? '<button class="hj-btn" data-lb-teste="1">Enviar um teste agora</button><button class="hj-btn discreto" data-lb-desligar="1">Desligar</button>' : '') +
       '</div>' +
-      '<p class="lb-priv">Guardamos só o horário, o fuso, a área preferida, o passo da trilha e o endereço de entrega do seu aparelho, sem nome nem e-mail. Desligar apaga tudo.</p>';
+      '<p class="lb-priv">Guardamos só o horário, o fuso, as áreas escolhidas, o passo da trilha e o endereço de entrega do seu aparelho, sem nome nem e-mail. Desligar apaga tudo.</p>';
     $('lembrete').hidden = false;
   }
 
@@ -154,24 +156,28 @@
   function cartoesDoDia() {
     var n = numeroDia(), d = hojeLocal();
     var dev = item(C.devocional, n), est = item(C.estoico, n);
-    var area = areaPreferida(), l = item(area.licoes, n), ta = trilhaAtiva();
+    var areas = areasEscolhidas(), ta = trilhaAtiva();
     var url = 'https://www.bibliaonline.com.br/ntlh/' + dev.livro_slug + '/' + dev.capitulo;
     var cards = [
       '<div class="md-capa"><img src="/img/icone-192.png" alt="" width="64" height="64"><p class="md-data">' + d.getDate() + ' de ' + MESES[d.getMonth()] + '</p>' +
-        '<h2>Seu dia na InspireIA</h2><p>Passe para o lado para ver o devocional, a sabedoria estoica, o aprendizado de ' + esc(area.area_nome) +
-        (ta ? ' e o passo da sua trilha' : '') + '.</p><p class="md-dica">Deslize →</p></div>',
+        '<h2>Seu dia na InspireIA</h2><p>Devocional, oração, sabedoria estoica e ' + (areas.length === 1 ? 'o aprendizado de ' + esc(areas[0].area_nome) : areas.length + ' aprendizados') +
+        (ta ? ', além do passo da sua trilha' : '') + '.</p><p class="md-dica">Deslize →</p></div>',
       '<div class="hj-tag">📖 Devocional</div><h3 class="hj-tit">' + esc(dev.tema) + '</h3>' +
         '<a class="hj-ref" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(dev.referencia) + ' <span>· ler na NTLH ↗</span></a>' +
-        '<p class="hj-ideia">' + esc(dev.ideia_central) + '</p><p>' + esc(dev.reflexao) + '</p>' +
-        '<div class="hj-oracao"><strong>Oração</strong><p>' + esc(dev.oracao) + '</p></div>' +
+        '<p class="hj-ideia">' + esc(dev.ideia_central) + '</p><p>' + esc(dev.reflexao) + '</p>',
+      '<div class="hj-tag">🙏 Oração e ação de hoje</div><h3 class="hj-tit">' + esc(dev.tema) + '</h3>' +
+        '<div class="hj-oracao md-oracao"><strong>Oração</strong><p>' + esc(dev.oracao) + '</p></div>' +
         '<div class="hj-acao"><strong>Ação de hoje</strong><p>' + esc(dev.acao) + '</p></div>',
       '<div class="hj-tag">🏛️ Sabedoria estoica</div><blockquote class="hj-frase">' + esc(est.frase) + '</blockquote>' +
         '<div class="hj-autor">' + esc(est.autor) + ' — <em>' + esc(est.obra) + '</em></div><p>' + esc(est.aplicacao) + '</p>' +
         '<div class="hj-acao"><strong>Exercício</strong><p>' + esc(est.pratica) + '</p></div>',
-      '<div class="hj-tag">🌱 ' + esc(area.area_nome) + '</div><h3 class="hj-tit">' + esc(l.titulo) + '</h3>' +
-        '<div class="hj-autor">' + esc(l.fonte) + '</div><p>' + esc(l.ideia) + '</p>' +
-        '<div class="hj-acao"><strong>Pratique hoje</strong><p>' + esc(l.pratica) + '</p></div><p class="hj-pergunta">' + esc(l.pergunta) + '</p>',
     ];
+    areas.forEach(function (area) {
+      var l = item(area.licoes, n);
+      cards.push('<div class="hj-tag">🌱 ' + esc(area.area_nome) + '</div><h3 class="hj-tit">' + esc(l.titulo) + '</h3>' +
+        '<div class="hj-autor">' + esc(l.fonte) + '</div><p>' + esc(l.ideia) + '</p>' +
+        '<div class="hj-acao"><strong>Pratique hoje</strong><p>' + esc(l.pratica) + '</p></div><p class="hj-pergunta">' + esc(l.pergunta) + '</p>');
+    });
     if (ta) {
       var i = Math.min(ta.s.feitos.length, 20), dia = ta.t.dias[i];
       var feitoHoje = ta.s.feitos.indexOf(chaveData(d)) !== -1;
@@ -224,9 +230,11 @@
     if (b.dataset.lbAbrir) { e.preventDefault(); fecharMeuDia(); abrirPainel(); }
     else if (b.dataset.lbFechar) $('lembrete').hidden = true;
     else if (b.dataset.lbSalvar) {
-      var hora = $('lb-hora').value || '07:00', area = $('lb-area').value;
+      var hora = $('lb-hora').value || '07:00';
+      var marcadas = [].map.call(document.querySelectorAll('input[name="lb-area"]:checked'), function (x) { return x.value; });
+      if (!marcadas.length) { estado('Marque pelo menos uma área.', true); return; }
       gravar('inspireia_lembrete', {hora: hora});
-      try { localStorage.setItem('inspireia_area', area); } catch (er) {}
+      gravar('inspireia_areas', marcadas);
       b.disabled = true; estado('Ligando…');
       try {
         var jaLigado = !!(await inscricaoAtual()) && Notification.permission === 'granted';

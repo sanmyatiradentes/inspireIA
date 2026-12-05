@@ -36,7 +36,7 @@ module.exports = async function handler(req, res) {
           ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, hora = excluded.hora,
             fuso = excluded.fuso, area = excluded.area, trilha = excluded.trilha, trilha_feitos = excluded.trilha_feitos,
             trilha_ultimo = excluded.trilha_ultimo, ultimo_envio = excluded.ultimo_envio, atualizado = datetime('now')`,
-    args: [endpoint, keys.p256dh, keys.auth, hora, fuso, curto(b.area, 40), curto(b.trilha, 60), feitos,
+    args: [endpoint, keys.p256dh, keys.auth, hora, fuso, (typeof b.area === 'string' && /^[a-z,-]{1,300}$/.test(b.area) ? b.area : null), curto(b.trilha, 60), feitos,
       curto(b.trilha_ultimo, 10), ultimo],
   });
   return res.status(200).json({ ok: true, hora });

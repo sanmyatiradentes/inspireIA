@@ -182,3 +182,9 @@ body.md-aberto{overflow:hidden;}
 .md-rodape{display:flex;gap:.5rem;padding:.7rem .9rem calc(.8rem + env(safe-area-inset-bottom));border-top:1px solid var(--border);}
 .md-rodape .btn-primary{flex:1;justify-content:center;}
 .md-rodape .hj-btn[hidden]{display:none;}
+.lb-campo small{font-weight:400;color:rgba(13,17,23,.5);}
+.lb-areas{display:grid;grid-template-columns:1fr 1fr;gap:.35rem .6rem;margin-top:.2rem;}
+.lb-area{display:flex;align-items:center;gap:.4rem;font-weight:500;font-size:.84rem;color:var(--ink);background:var(--paper);border:1px solid var(--border);border-radius:8px;padding:.45rem .5rem;cursor:pointer;}
+.lb-area input{accent-color:var(--red);width:18px;height:18px;flex-shrink:0;}
+@media(max-width:380px){.lb-areas{grid-template-columns:1fr;}}
+.md-card .md-oracao p{font-size:1.02rem;line-height:1.75;}
