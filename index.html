@@ -567,7 +567,7 @@ footer a:hover{text-decoration:underline;}
 /* ── CHAT: tablet e celular (ocupa a tela como um app) ── */
 @media(max-width:900px){
   #ferramenta .container{padding:0 .6rem;}
-  .chat-app{grid-template-columns:1fr;height:calc(100dvh - 76px);min-height:460px;border-radius:14px;margin-top:1.5rem;}
+  .chat-app{grid-template-columns:1fr;height:var(--chat-h, calc(100dvh - 76px));min-height:320px;border-radius:14px;margin-top:1.5rem;}
   .chat-sidebar{display:none!important}
   .chat-main{height:100%;border-radius:14px;}
   .chat-mobile-bar{display:flex}
@@ -1400,7 +1400,7 @@ footer a:hover{text-decoration:underline;}
         <div class="chat-input-wrap">
           <div class="disclaimer-sm">Orientação geral, não substitui psicólogo ou médico. Em sofrimento intenso, ligue <strong>188</strong> (CVV, 24 h).</div>
           <div class="input-row">
-            <textarea id="user-input" placeholder="Conte o que está vivendo…" rows="1"></textarea>
+            <textarea id="user-input" placeholder="Escreva aqui…" rows="1"></textarea>
             <button class="btn-clr" onclick="limpar()" title="Limpar conversa">🗑</button>
             <button class="btn-mic" id="btn-mic" onclick="toggleMic()" title="Gravar áudio">🎤</button>
             <button class="btn-send" id="btn-send" onclick="enviar()" title="Enviar">➤</button>
@@ -1568,7 +1568,10 @@ function addMsg(role, texto) {
   if (role === 'user') {
     box.scrollTop = box.scrollHeight;
   } else {
-    setTimeout(function() { d.scrollIntoView({behavior:'smooth', block:'start'}); }, 50);
+    // mostra o começo da resposta, rolando só dentro do chat (a página não se mexe)
+    setTimeout(function() {
+      box.scrollTop += d.getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
+    }, 50);
   }
 }
 

@@ -63,15 +63,35 @@
 
   // --- Conversar com a mentora sobre um conteúdo ---
 
+  // Abre o chat ocupando a tela (logo abaixo do menu), já com o cursor no campo.
+  // O foco é dado no mesmo instante do toque: só assim o iPhone abre o teclado.
+  function encaixarChat() {
+    var app = document.querySelector('.chat-app'), nav = document.querySelector('nav');
+    if (!app) return;
+    var navH = nav ? nav.getBoundingClientRect().height : 0;
+    var vv = window.visualViewport, altura = (vv ? vv.height : window.innerHeight) - navH - 8;
+    if (window.innerWidth <= 900) document.documentElement.style.setProperty('--chat-h', Math.max(320, Math.round(altura)) + 'px');
+    window.scrollTo({top: app.getBoundingClientRect().top + window.scrollY - navH - 4, behavior: 'instant'});
+  }
   window.inspireConversar = function (texto) {
     var input = $('user-input');
     if (!input) return;
-    input.value = texto;
-    input.dispatchEvent(new Event('input'));
-    var f = $('ferramenta');
-    if (f) f.scrollIntoView({behavior: 'smooth'});
-    setTimeout(function () { input.focus(); }, 600);
+    if (texto) { input.value = texto; input.dispatchEvent(new Event('input')); }
+    try { input.focus({preventScroll: true}); } catch (e) { input.focus(); }
+    encaixarChat();
+    setTimeout(encaixarChat, 350);  // de novo depois que o teclado abre
   };
+  // teclado abrindo/fechando com o chat em uso: reencaixa para o campo ficar sempre visível
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', function () {
+    if (document.activeElement && document.activeElement.id === 'user-input') encaixarChat();
+  });
+  // "Chat", "Usar a InspireIA", "Conversar…": todos abrem o chat do mesmo jeito
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[href="#ferramenta"]');
+    if (!a) return;
+    e.preventDefault();
+    inspireConversar('');
+  });
 
   // --- Seção "Hoje" ---
 
