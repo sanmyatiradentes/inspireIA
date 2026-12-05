@@ -3,5 +3,11 @@
     "api/chat.js": {
       "maxDuration": 60
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/push/disparar",
+      "schedule": "*/5 * * * *"
+    }
+  ]
 }

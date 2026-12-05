@@ -1,4 +1,4 @@
-// Chamado a cada 15 minutos pelo GitHub Actions: envia a quem chegou no horário escolhido e ainda
+// Chamado a cada 5 minutos pelo Cron da Vercel (vercel.json, com o CRON_SECRET): envia a quem chegou no horário escolhido e ainda
 // não recebeu hoje — 📖 devocional, 📚 leitura e 🧭 trilha são independentes, cada um no seu horário
 // (atrasos do disparador não fazem ninguém perder o dia).
 const { banco, agoraLocal, mensagemDevocional, mensagemLeitura, mensagemTrilha, enviar } = require('../_lib/push');

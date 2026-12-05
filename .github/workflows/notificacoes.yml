@@ -1,20 +1,9 @@
-name: Notificações diárias
-# A cada 15 minutos pede ao site que envie "Seu dia" a quem chegou no horário escolhido.
+name: Notificações (disparo manual de reserva)
+# O relógio oficial agora é o Cron da Vercel (vercel.json, a cada 5 minutos).
+# Este workflow fica só para disparar à mão, se um dia for preciso.
 on:
-  schedule:
-    - cron: '7,22,37,52 * * * *'   # minutos quebrados: nos redondos o GitHub atrasa ou pula
-    - cron: '7 12 * * 1'   # semanal: mantém o agendamento ativo (o GitHub pausa após 60 dias sem commits)
   workflow_dispatch:
-permissions:
-  actions: write
 jobs:
-  manter-ativo:
-    if: github.event.schedule == '7 12 * * 1'
-    runs-on: ubuntu-latest
-    steps:
-      - run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/notificacoes.yml/enable"
-        env:
-          GH_TOKEN: ${{ github.token }}
   disparar:
     runs-on: ubuntu-latest
     timeout-minutes: 5
