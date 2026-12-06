@@ -57,7 +57,7 @@ C.trilhas.forEach(t => t.dias.forEach((d, k) => cartoes.push([`tri:${t.id}:${k}`
 const hash = t => crypto.createHash('sha1').update(VOZ + '|' + t).digest('hex').slice(0, 16);
 let token = '', tokenEm = 0;
 function gtoken() {
-  if (Date.now() - tokenEm > 40 * 60000) { token = execSync('gcloud auth print-access-token').toString().trim(); tokenEm = Date.now(); }
+  if (Date.now() - tokenEm > 20 * 60000) { token = execSync('gcloud auth print-access-token').toString().trim(); tokenEm = Date.now(); }
   return token;
 }
 async function sintetizar(texto) {
@@ -69,6 +69,7 @@ async function sintetizar(texto) {
     });
     if (r.ok) return Buffer.from((await r.json()).audioContent, 'base64');
     const erro = await r.text();
+    if (r.status === 401 && tentativa < 5) { tokenEm = 0; continue; }  // autorização do Google venceu: renova e tenta de novo
     if (tentativa >= 5 || ![429, 500, 502, 503, 504].includes(r.status)) throw new Error(`TTS ${r.status}: ${erro.slice(0, 200)}`);
     await new Promise(ok => setTimeout(ok, 3000 * tentativa));
   }
