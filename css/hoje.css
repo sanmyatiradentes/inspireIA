@@ -201,3 +201,6 @@ body.md-aberto .wafab{display:none;}
 .md-ouvir.falando{background:var(--navy);color:#fff;border-color:var(--navy);}
 .md-sugestao.ativa{border-color:var(--red);background:#fff;}
 .md-card .hj-btn + .hj-btn{margin-top:.4rem;}
+.md-tudo{flex-shrink:0;padding:.35rem .75rem!important;font-size:.75rem!important;}
+.md-tudo.falando{background:var(--navy);color:#fff;border-color:var(--navy);}
+.md-topo .md-pontos{min-width:0;flex-wrap:wrap;}

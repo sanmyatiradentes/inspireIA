@@ -136,6 +136,8 @@
     return vozes[0] || null;
   }
   var tocador = null;  // áudio gravado (voz Aoede, Vercel Blob)
+  var elAudio = null;  // um só tocador, reaproveitado: o iPhone bloqueia tocadores novos fora do toque
+  function obterAudio() { if (!elAudio) elAudio = new Audio(); return elAudio; }
   function urlAudio(chave) {
     var A = window.INSPIRE_AUDIOS;
     return A && A.a && A.a[chave] ? A.base + A.a[chave] + '.mp3' : null;
@@ -146,22 +148,26 @@
     if (falando) { falando.textContent = '🎧 Ouvir'; falando.classList.remove('falando'); }
     falando = null;
   }
-  function ouvirCartao(botao) {
+  // aoTerminar: usado pelo "Ouvir tudo" para seguir ao próximo cartão
+  function ouvirCartao(botao, aoTerminar) {
     var era = falando === botao;
+    if (!aoTerminar) pararTudo();  // tocar no Ouvir de um cartão interrompe o "Ouvir tudo"
     pararFala();
     if (era) return;
+    var terminou = function () { if (falando === botao) { pararFala(); if (aoTerminar) aoTerminar(); } };
     var url = urlAudio(botao.dataset.mdOuvir);
     if (url) {
-      tocador = new Audio(url);
+      tocador = obterAudio();
+      tocador.src = url;
       falando = botao; botao.textContent = '⏹ Parar'; botao.classList.add('falando');
-      tocador.onended = function () { if (falando === botao) pararFala(); };
-      tocador.onerror = function () { pararFala(); vozDoAparelho(botao); };  // sem internet: voz do celular
-      tocador.play().catch(function () { pararFala(); vozDoAparelho(botao); });
+      tocador.onended = terminou;
+      tocador.onerror = function () { pararFala(); vozDoAparelho(botao, aoTerminar); };  // sem internet: voz do celular
+      tocador.play().catch(function () { pararFala(); vozDoAparelho(botao, aoTerminar); });
       return;
     }
-    vozDoAparelho(botao);
+    vozDoAparelho(botao, aoTerminar);
   }
-  function vozDoAparelho(botao) {
+  function vozDoAparelho(botao, aoTerminar) {
     if (!('speechSynthesis' in window)) { alert('Seu aparelho não tem leitura em voz alta.'); return; }
     var copia = botao.closest('.md-card').cloneNode(true);
     [].forEach.call(copia.querySelectorAll('button, .tr-msg'), function (x) { x.remove(); });
@@ -173,11 +179,36 @@
       var u = new SpeechSynthesisUtterance(f);
       u.lang = 'pt-BR'; u.rate = 0.98;
       if (voz) u.voice = voz;
-      if (i === frases.length - 1) u.onend = function () { if (falando === botao) pararFala(); };
+      if (i === frases.length - 1) u.onend = function () { if (falando === botao) { pararFala(); if (aoTerminar) aoTerminar(); } };
       speechSynthesis.speak(u);
     });
   }
   if ('speechSynthesis' in window) speechSynthesis.getVoices();
+
+  // "Ouvir tudo": lê os cartões em sequência, a partir do que está na tela, passando sozinho.
+  var tudoAtivo = false;
+  function botaoTudo(ativo) {
+    var b = $('md-tudo');
+    if (b) { b.textContent = ativo ? '⏹ Parar' : '🎧 Ouvir tudo'; b.classList.toggle('falando', ativo); }
+  }
+  function pararTudo() { if (tudoAtivo) { tudoAtivo = false; botaoTudo(false); } }
+  function ouvirTudo() {
+    if (tudoAtivo) { pararTudo(); pararFala(); return; }
+    var botoes = [].slice.call(document.querySelectorAll('#md-trilho [data-md-ouvir]'));
+    if (!botoes.length) return;
+    var cards = [].slice.call(document.querySelectorAll('#md-trilho .md-card'));
+    var inicio = cartaoAtual(), i = 0;
+    while (i < botoes.length && cards.indexOf(botoes[i].closest('.md-card')) < inicio) i++;
+    if (i >= botoes.length) i = 0;
+    tudoAtivo = true; botaoTudo(true);
+    (function seguir() {
+      if (!tudoAtivo || $('meu-dia').hidden) return;
+      if (i >= botoes.length) { pararTudo(); return; }
+      var b = botoes[i++], t = $('md-trilho');
+      t.scrollTo({left: cards.indexOf(b.closest('.md-card')) * t.clientWidth, behavior: 'smooth'});
+      ouvirCartao(b, seguir);
+    })();
+  }
 
   // ---------- Notificações ----------
 
@@ -400,6 +431,7 @@
 
   var modoAberto = 'tudo';
   function abrirMeuDia(modo, manterPosicao) {
+    if (!manterPosicao) pararTudo();
     pararFala();
     modoAberto = ['devocional', 'leitura', 'trilha', 'trilhas'].indexOf(modo) !== -1 ? modo : 'tudo';
     var pos = manterPosicao ? cartaoAtual() : 0;
@@ -435,6 +467,7 @@
   }
 
   function fecharMeuDia() {
+    pararTudo();
     pararFala();
     $('meu-dia').hidden = true;
     document.body.classList.remove('md-aberto');
@@ -503,6 +536,8 @@
     else if (b.dataset.mdProx) { if (cartaoAtual() >= $('md-pontos').children.length - 1) fecharMeuDia(); else irPara(1); }
     else if (b.dataset.mdChat) { fecharMeuDia(); if (window.inspireConversar) inspireConversar(''); }
     else if (b.dataset.mdOuvir) ouvirCartao(b);
+    else if (b.id === 'md-tudo') ouvirTudo();
+    else if (b.id === 'hj-ouvir-tudo') { abrirMeuDia('tudo'); ouvirTudo(); }
     else if (b.dataset.mdListaTrilhas) abrirMeuDia('trilhas');
     else if (b.dataset.mdPausar) { pausarTrilha(b.dataset.mdPausar); sincronizar(); abrirMeuDia(modoAberto, true); }
     else if (b.dataset.mdComecar) {
