@@ -114,6 +114,7 @@
       '<div class="hj-acao"><strong>Ação de hoje</strong><p>' + esc(dev.acao) + '</p></div>' +
       '<div class="hj-botoes">' +
         '<button class="hj-btn" data-ouvir="dev">🎧 Ouvir</button>' +
+        '<button class="hj-btn" data-compartilhar="dev">📤 Compartilhar</button>' +
         '<button class="hj-btn" data-conversar="dev">💬 Conversar sobre isso</button>' +
       '</div>';
 
@@ -125,6 +126,7 @@
       '<div class="hj-acao"><strong>Exercício</strong><p>' + esc(est.pratica) + '</p></div>' +
       '<div class="hj-botoes">' +
         '<button class="hj-btn" data-ouvir="est">🎧 Ouvir</button>' +
+        '<button class="hj-btn" data-compartilhar="est">📤 Compartilhar</button>' +
         '<button class="hj-btn" data-conversar="est">💬 Conversar</button>' +
       '</div>';
 
@@ -149,6 +151,7 @@
       '<p class="hj-pergunta">' + esc(l.pergunta) + '</p>' +
       '<div class="hj-botoes">' +
         '<button class="hj-btn" data-ouvir="area">🎧 Ouvir</button>' +
+        '<button class="hj-btn" data-compartilhar="area">📤 Compartilhar</button>' +
         '<button class="hj-btn" data-conversar="area">💬 Conversar sobre isso</button>' +
       '</div>';
   }
@@ -350,6 +353,9 @@
     else if (b.id === 'hoje-prox') { desloc++; pararFala(); renderHoje(); }
     else if (b.id === 'hoje-voltar-hoje') { desloc = 0; pararFala(); renderHoje(); }
     else if (b.id === 'hj-ouvir-dia') falar(roteiro('dia'), b);
+    else if (b.dataset.compartilhar) {  // imagem de story montada em js/notificacoes.js
+      if (window.inspireCompartilhar) inspireCompartilhar(chavesAudio(b.dataset.compartilhar)[0], b);
+    }
     else if (b.dataset.ouvir) {
       if (falando) pararFala();
       else if (!tocarGravacao(b.dataset.ouvir, b)) falar(roteiro(b.dataset.ouvir), b);
