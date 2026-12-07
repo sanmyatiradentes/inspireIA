@@ -114,7 +114,8 @@
       '<div class="hj-acao"><strong>Ação de hoje</strong><p>' + esc(dev.acao) + '</p></div>' +
       '<div class="hj-botoes">' +
         '<button class="hj-btn" data-ouvir="dev">🎧 Ouvir</button>' +
-        '<button class="hj-btn" data-compartilhar="dev">📤 Compartilhar</button>' +
+        '<button class="hj-btn" data-compartilhar="dev">📤 Resumo</button>' +
+        '<button class="hj-btn" data-completo="dev">📄 Texto completo</button>' +
         '<button class="hj-btn" data-conversar="dev">💬 Conversar sobre isso</button>' +
       '</div>';
 
@@ -126,7 +127,8 @@
       '<div class="hj-acao"><strong>Exercício</strong><p>' + esc(est.pratica) + '</p></div>' +
       '<div class="hj-botoes">' +
         '<button class="hj-btn" data-ouvir="est">🎧 Ouvir</button>' +
-        '<button class="hj-btn" data-compartilhar="est">📤 Compartilhar</button>' +
+        '<button class="hj-btn" data-compartilhar="est">📤 Resumo</button>' +
+        '<button class="hj-btn" data-completo="est">📄 Texto completo</button>' +
         '<button class="hj-btn" data-conversar="est">💬 Conversar</button>' +
       '</div>';
 
@@ -151,7 +153,8 @@
       '<p class="hj-pergunta">' + esc(l.pergunta) + '</p>' +
       '<div class="hj-botoes">' +
         '<button class="hj-btn" data-ouvir="area">🎧 Ouvir</button>' +
-        '<button class="hj-btn" data-compartilhar="area">📤 Compartilhar</button>' +
+        '<button class="hj-btn" data-compartilhar="area">📤 Resumo</button>' +
+        '<button class="hj-btn" data-completo="area">📄 Texto completo</button>' +
         '<button class="hj-btn" data-conversar="area">💬 Conversar sobre isso</button>' +
       '</div>';
   }
@@ -353,6 +356,9 @@
     else if (b.id === 'hoje-prox') { desloc++; pararFala(); renderHoje(); }
     else if (b.id === 'hoje-voltar-hoje') { desloc = 0; pararFala(); renderHoje(); }
     else if (b.id === 'hj-ouvir-dia') falar(roteiro('dia'), b);
+    else if (b.dataset.completo) {  // texto completo em várias imagens (js/notificacoes.js)
+      if (window.inspireCompartilharCompleto) inspireCompartilharCompleto(chavesAudio(b.dataset.completo)[0], b);
+    }
     else if (b.dataset.compartilhar) {  // imagem de story montada em js/notificacoes.js
       if (window.inspireCompartilhar) inspireCompartilhar(chavesAudio(b.dataset.compartilhar)[0], b);
     }

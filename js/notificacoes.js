@@ -290,6 +290,101 @@
     return new Promise(function (ok) { cv.toBlob(ok, 'image/png'); });
   }
 
+  // ---------- Texto completo: várias imagens de story numeradas (1/3, 2/3…) + o texto escrito ----------
+
+  function textoCompleto(chave) {
+    var p = chave.split(':'), i = Number(p[p.length - 1]), d;
+    if (p[0] === 'dev') { d = C.devocional[i]; return {tag: 'DEVOCIONAL', partes: [['titulo', d.tema], ['fonte', d.referencia],
+      ['frase', d.ideia_central], ['texto', d.reflexao], ['rotulo', 'ORAÇÃO'], ['frase', d.oracao], ['rotulo', 'AÇÃO DE HOJE'], ['texto', d.acao]]}; }
+    if (p[0] === 'ora') { d = C.devocional[i]; return {tag: 'ORAÇÃO E AÇÃO DE HOJE', partes: [['titulo', d.tema], ['rotulo', 'ORAÇÃO'],
+      ['frase', d.oracao], ['rotulo', 'AÇÃO DE HOJE'], ['texto', d.acao]]}; }
+    if (p[0] === 'est') { d = C.estoico[i]; return {tag: 'SABEDORIA ESTOICA', partes: [['frase', '“' + d.frase + '”'],
+      ['fonte', d.autor + ' — ' + d.obra], ['texto', d.aplicacao], ['rotulo', 'EXERCÍCIO'], ['texto', d.pratica]]}; }
+    if (p[0] === 'area') {
+      var a = C.areas.filter(function (x) { return x.area_id === p[1]; })[0]; d = a.licoes[i];
+      return {tag: a.area_nome.toUpperCase(), partes: [['titulo', d.titulo], ['fonte', d.fonte], ['texto', d.ideia],
+        ['rotulo', 'PRATIQUE HOJE'], ['texto', d.pratica], ['frase', d.pergunta]]};
+    }
+    if (p[0] === 'tri') {
+      var t = C.trilhas.filter(function (x) { return x.id === p[1]; })[0]; d = t.dias[i];
+      return {tag: 'TRILHA · ' + t.nome.toUpperCase(), partes: [['titulo', 'Dia ' + (i + 1) + ' de 21: ' + d.titulo],
+        ['texto', d.acao], ['rotulo', 'POR QUÊ'], ['texto', d.por_que]]};
+    }
+    return null;
+  }
+
+  var ESTILO = {
+    titulo: {fonte: '700 76px "Cormorant Garamond", Georgia, serif', cor: '#fff', alt: 88, antes: 0, depois: 26},
+    frase: {fonte: 'italic 600 50px "Cormorant Garamond", Georgia, serif', cor: '#fff', alt: 66, antes: 10, depois: 24},
+    texto: {fonte: '400 40px "Outfit", Arial, sans-serif', cor: 'rgba(255,255,255,.92)', alt: 58, antes: 6, depois: 22},
+    rotulo: {fonte: '600 32px "Outfit", Arial, sans-serif', cor: '#E694B0', alt: 44, antes: 24, depois: 6},
+    fonte: {fonte: '600 34px "Outfit", Arial, sans-serif', cor: '#E694B0', alt: 46, antes: 0, depois: 24},
+  };
+
+  async function imagensTextoCompleto(dados) {
+    var W = 1080, H = 1920, M = 90, L = W - 2 * M, TOPO = 400, BASE = 1700;
+    try { await Promise.all([document.fonts.load('700 80px "Cormorant Garamond"'), document.fonts.load('italic 600 60px "Cormorant Garamond"'),
+      document.fonts.load('600 40px "Outfit"'), document.fonts.load('400 40px "Outfit"')]); } catch (e) {}
+    var med = document.createElement('canvas').getContext('2d');
+    // monta as linhas e divide em páginas
+    var paginas = [[]], y = TOPO;
+    dados.partes.forEach(function (parte) {
+      var st = ESTILO[parte[0]];
+      med.font = st.fonte;
+      var linhas = quebrar(med, parte[1], L);
+      y += st.antes;
+      linhas.forEach(function (ln, k) {
+        var extra = (parte[0] === 'rotulo' && k === 0) ? 1 : 0;  // rótulo não fica sozinho no fim da página
+        if (y + st.alt * (1 + extra) > BASE) { paginas.push([]); y = TOPO; }
+        paginas[paginas.length - 1].push({t: ln, st: st, y: y + st.alt * 0.8});
+        y += st.alt;
+      });
+      y += st.depois;
+    });
+    var logo = await carregarImagem('/img/icone-192.png'), blobs = [];
+    for (var n = 0; n < paginas.length; n++) {
+      var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      var ctx = cv.getContext('2d');
+      var g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, '#2b0a1b'); g.addColorStop(0.55, '#632240'); g.addColorStop(1, '#8b2555');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      if (logo) ctx.drawImage(logo, 90, 150, 120, 120);
+      ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.font = '700 64px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText('Inspire', 235, 212); var w = ctx.measureText('Inspire').width;
+      ctx.fillStyle = '#E694B0'; ctx.fillText('IA', 235 + w, 212);
+      if (paginas.length > 1) { ctx.textAlign = 'right'; ctx.font = '600 36px "Outfit", Arial, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.75)';
+        ctx.fillText((n + 1) + '/' + paginas.length, W - 90, 212); ctx.textAlign = 'left'; }
+      ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#E694B0'; ctx.font = '600 32px "Outfit", Arial, sans-serif';
+      ctx.fillText(dados.tag + (n > 0 ? ' (continuação)' : ''), M, 340);
+      paginas[n].forEach(function (l) { ctx.font = l.st.fonte; ctx.fillStyle = l.st.cor; ctx.fillText(l.t, M, l.y); });
+      ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = '600 38px "Outfit", Arial, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(n < paginas.length - 1 ? 'continua →' : 'inspireia.com.br', W / 2, 1830);
+      blobs.push(await new Promise(function (ok) { cv.toBlob(ok, 'image/png'); }));
+    }
+    return blobs;
+  }
+
+  window.inspireCompartilharCompleto = async function (chave, botao) {
+    var dados = textoCompleto(chave);
+    if (!dados) return;
+    var rotulo = botao ? botao.textContent : '';
+    if (botao) { botao.disabled = true; botao.textContent = '⏳ Preparando…'; }
+    try {
+      var blobs = await imagensTextoCompleto(dados), base = 'inspireia-' + chave.replace(/:/g, '-') + '-completo';
+      var arquivos = blobs.map(function (b, n) { return new File([b], base + '-' + (n + 1) + '.png', {type: 'image/png'}); });
+      var texto = dados.partes.map(function (p) { return p[1]; }).join('\n\n') + '\n\ninspireia.com.br';
+      if (navigator.canShare && navigator.canShare({files: arquivos})) {
+        await navigator.share({files: arquivos, title: 'InspireIA', text: texto});
+      } else {  // computador: baixa as imagens
+        arquivos.forEach(function (f) {
+          var a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
+          document.body.appendChild(a); a.click(); a.remove();
+        });
+      }
+    } catch (e) { /* a pessoa fechou o compartilhamento */ }
+    if (botao) { botao.disabled = false; botao.textContent = rotulo; }
+  };
+
   window.inspireCompartilhar = async function (chave, botao) {
     var dados = dadosDaChave(chave);
     if (!dados) return;
@@ -522,7 +617,8 @@
       var k = /^<!--k:([^>]+)-->/.exec(c);
       if (/^<div class="md-capa/.test(c)) return c;
       return '<div class="md-acoes"><button class="hj-btn md-ouvir" data-md-ouvir="' + (k ? esc(k[1]) : '1') + '">🎧 Ouvir</button>' +
-        (k ? '<button class="hj-btn md-compartilhar" data-compartilhar-chave="' + esc(k[1]) + '">📤 Compartilhar</button>' : '') + '</div>' + c;
+        (k ? '<button class="hj-btn md-compartilhar" data-compartilhar-chave="' + esc(k[1]) + '">📤 Resumo</button>' +
+          '<button class="hj-btn md-compartilhar" data-completo-chave="' + esc(k[1]) + '">📄 Texto completo</button>' : '') + '</div>' + c;
     });
     cards.push('<div class="md-capa"><h2>Bom dia de propósito 💕</h2><p>Quer conversar sobre algo que leu hoje ou sobre o que está vivendo?</p>' +
       '<button class="btn-primary" data-md-chat="1">Conversar com a InspireIA</button>' +
@@ -638,6 +734,7 @@
     else if (b.dataset.mdChat) { fecharMeuDia(); if (window.inspireConversar) inspireConversar(''); }
     else if (b.dataset.mdOuvir) ouvirCartao(b);
     else if (b.dataset.compartilharChave) inspireCompartilhar(b.dataset.compartilharChave, b);
+    else if (b.dataset.completoChave) inspireCompartilharCompleto(b.dataset.completoChave, b);
     else if (b.id === 'md-tudo') ouvirTudo();
     else if (b.id === 'hj-ouvir-tudo') { abrirMeuDia('tudo'); ouvirTudo(); }
     else if (b.dataset.mdListaTrilhas) abrirMeuDia('trilhas');
