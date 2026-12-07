@@ -208,3 +208,7 @@ body.md-aberto .wafab{display:none;}
 .md-acoes .hj-btn{width:auto!important;margin:0!important;padding:.3rem .75rem!important;font-size:.75rem!important;}
 .md-ouvir{float:none!important;}
 .md-acoes{flex-wrap:wrap;}
+/* texto corrido justificado nos cartões (com hifenização em português) */
+.md-card p,.hj-card p,.tr-dia p{text-align:justify;hyphens:auto;-webkit-hyphens:auto;}
+.md-capa p,.hj-card .hj-ideia,.hj-pergunta,.tr-msg{text-align:left;}
+.md-capa p{text-align:center;}

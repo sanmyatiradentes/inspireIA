@@ -229,6 +229,16 @@
     return null;
   }
 
+  // Escreve uma linha justificada: distribui a sobra entre as palavras (última linha do parágrafo fica à esquerda).
+  function linhaJustificada(ctx, linha, x, y, largura, justificar) {
+    var palavras = linha.split(' ');
+    if (!justificar || palavras.length < 2) { ctx.fillText(linha, x, y); return; }
+    var soma = palavras.reduce(function (t, w) { return t + ctx.measureText(w).width; }, 0);
+    var espaco = (largura - soma) / (palavras.length - 1);
+    if (espaco > ctx.measureText(' ').width * 8) { ctx.fillText(linha, x, y); return; }  // só não estica linha curtíssima
+    palavras.forEach(function (w) { ctx.fillText(w, x, y); x += ctx.measureText(w).width + espaco; });
+  }
+
   function quebrar(ctx, texto, largura) {
     var palavras = String(texto).split(/\s+/), linhas = [], linha = '';
     palavras.forEach(function (w) {
@@ -274,7 +284,8 @@
       }
       ctx.font = (dados.italico ? 'italic 600 ' + tam + 'px "Cormorant Garamond", Georgia, serif' : '400 ' + tam + 'px "Outfit", Arial, sans-serif');
       ctx.fillStyle = 'rgba(255,255,255,.93)';
-      quebrar(ctx, dados.texto, L).forEach(function (ln) { if (desenhar) ctx.fillText(ln, M, y + tam); y += tam * 1.45; });
+      var lt = quebrar(ctx, dados.texto, L);
+      lt.forEach(function (ln, k) { if (desenhar) linhaJustificada(ctx, ln, M, y + tam, L, k < lt.length - 1); y += tam * 1.45; });
       if (dados.rodape) {
         y += 40; ctx.fillStyle = '#E694B0'; ctx.font = '600 36px "Outfit", Arial, sans-serif';
         quebrar(ctx, dados.rodape, L).forEach(function (ln) { if (desenhar) ctx.fillText(ln, M, y + 36); y += 50; });
@@ -336,7 +347,8 @@
       linhas.forEach(function (ln, k) {
         var extra = (parte[0] === 'rotulo' && k === 0) ? 1 : 0;  // rótulo não fica sozinho no fim da página
         if (y + st.alt * (1 + extra) > BASE) { paginas.push([]); y = TOPO; }
-        paginas[paginas.length - 1].push({t: ln, st: st, y: y + st.alt * 0.8});
+        paginas[paginas.length - 1].push({t: ln, st: st, y: y + st.alt * 0.8,
+          justo: (parte[0] === 'texto' || parte[0] === 'frase') && k < linhas.length - 1});
         y += st.alt;
       });
       y += st.depois;
@@ -356,7 +368,7 @@
         ctx.fillText((n + 1) + '/' + paginas.length, W - 90, 212); ctx.textAlign = 'left'; }
       ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#E694B0'; ctx.font = '600 32px "Outfit", Arial, sans-serif';
       ctx.fillText(dados.tag + (n > 0 ? ' (continuação)' : ''), M, 340);
-      paginas[n].forEach(function (l) { ctx.font = l.st.fonte; ctx.fillStyle = l.st.cor; ctx.fillText(l.t, M, l.y); });
+      paginas[n].forEach(function (l) { ctx.font = l.st.fonte; ctx.fillStyle = l.st.cor; linhaJustificada(ctx, l.t, M, l.y, L, l.justo); });
       ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = '600 38px "Outfit", Arial, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(n < paginas.length - 1 ? 'continua →' : 'inspireia.com.br', W / 2, 1830);
       blobs.push(await new Promise(function (ok) { cv.toBlob(ok, 'image/png'); }));
