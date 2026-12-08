@@ -69,8 +69,8 @@
     var app = document.querySelector('.chat-app'), nav = document.querySelector('nav');
     if (!app) return;
     var navH = nav ? nav.getBoundingClientRect().height : 0;
-    var vv = window.visualViewport, altura = (vv ? vv.height : window.innerHeight) - navH - 8;
-    if (window.innerWidth <= 900) document.documentElement.style.setProperty('--chat-h', Math.max(320, Math.round(altura)) + 'px');
+    // a altura da caixa é fixa no CSS (tela inteira abaixo do menu, como no DesburocratizaIA);
+    // aqui só posiciona a caixa logo abaixo do menu, para ficar só ela na tela
     window.scrollTo({top: app.getBoundingClientRect().top + window.scrollY - navH - 4, behavior: 'instant'});
   }
   window.inspireConversar = function (texto) {
@@ -79,12 +79,9 @@
     if (texto) { input.value = texto; input.dispatchEvent(new Event('input')); }
     try { input.focus({preventScroll: true}); } catch (e) { input.focus(); }
     encaixarChat();
-    setTimeout(encaixarChat, 350);  // de novo depois que o teclado abre
+    setTimeout(encaixarChat, 350);  // de novo depois que o iPhone ajusta a tela ao focar
   };
   // teclado abrindo/fechando com o chat em uso: reencaixa para o campo ficar sempre visível
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', function () {
-    if (document.activeElement && document.activeElement.id === 'user-input') encaixarChat();
-  });
   // "Chat", "Usar a InspireIA", "Conversar…": todos abrem o chat do mesmo jeito
   document.addEventListener('click', function (e) {
     var a = e.target.closest('a[href="#ferramenta"]');
