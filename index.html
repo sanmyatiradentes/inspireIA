@@ -231,67 +231,41 @@ section{padding:5rem 2rem;}
 
 /* LGPD */
 
-/* SOBRE */
-.sobre{background:#fff;}
-.sobre-grid{display:grid;grid-template-columns:1fr 1.6fr;gap:4rem;align-items:start;}
-.sobre-left{display:flex;flex-direction:column;gap:1.25rem;}
-.sobre-foto-wrap{
-  position:relative;border-radius:16px;overflow:hidden;
-  box-shadow:var(--shadow-lg);
-}
-.sobre-foto-wrap img{width:100%;display:block;}
-.sobre-foto-overlay{
-  position:absolute;bottom:0;left:0;right:0;
-  background:linear-gradient(transparent,rgba(92,26,58,0.92));
-  padding:1.5rem 1.25rem 1rem;
-}
-.sobre-foto-nome{
-  font-family:'Cormorant Garamond',serif;
-  font-size:1.25rem;font-weight:700;color:#fff;
-}
-.sobre-foto-cargo{font-size:0.78rem;color:rgba(255,255,255,0.65);margin-top:0.2rem;}
-.sobre-logo-card{
-  background:var(--cream);border-radius:12px;
-  padding:1.25rem;text-align:center;
-  border:1px solid var(--border);
-}
-.sobre-logo-card img{max-width:180px;width:100%;}
-.sobre-credenciais{display:flex;flex-direction:column;gap:0.45rem;}
-.cred-item{
-  font-size:0.8rem;font-weight:500;
-  color:rgba(13,17,23,0.72);
-  padding:0.4rem 0.75rem;
-  background:var(--cream);border-radius:6px;
-  border-left:3px solid var(--navy);
-  display:flex;align-items:center;gap:0.5rem;
-}
-.sobre-text h2{
-  font-family:'Cormorant Garamond',serif;
-  font-size:1.8rem;font-weight:700;color:var(--navy);
-  margin-bottom:1rem;line-height:1.2;
-}
-.sobre-text p{font-size:0.93rem;color:rgba(13,17,23,0.65);line-height:1.75;margin-bottom:1rem;}
-.realizacoes{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;margin:1.5rem 0;}
-.real-item{background:var(--navy);border-radius:10px;padding:1.1rem;text-align:center;}
-.real-num{
-  font-family:'Cormorant Garamond',serif;
-  font-size:1.7rem;font-weight:700;color:var(--gold);margin-bottom:0.3rem;
-}
-.real-desc{font-size:0.72rem;color:rgba(255,255,255,0.6);line-height:1.4;}
-.sobre-text blockquote{
-  border-left:3px solid var(--gold);
-  padding:0.85rem 1.25rem;background:var(--gold-light);
-  border-radius:0 8px 8px 0;
-  font-family:'Cormorant Garamond',serif;
-  font-size:1.1rem;font-style:italic;color:var(--navy);
-  margin:1.5rem 0;
-}
-.sobre-tags{display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:1rem;}
-.sobre-tag{
-  background:var(--navy-light);color:var(--navy);
-  font-size:0.72rem;font-weight:600;
-  padding:0.3rem 0.7rem;border-radius:20px;
-}
+/* QUEM IDEALIZOU (padrão do PolicIA, no tema vinho/rosa da InspireIA) */
+.qi{background:linear-gradient(155deg,#1a0010 0%,#3d0f27 55%,#5c1a3a 100%);scroll-margin-top:62px;}
+.qi h2.section-title{color:#fff;text-align:center;}
+.qi .qi-sub{text-align:center;color:rgba(252,228,236,0.78);font-size:1rem;margin:-0.4rem 0 2rem;}
+.qi-card{max-width:980px;margin:0 auto;border-radius:20px;overflow:hidden;background:#2a0b1c;border:1px solid rgba(244,143,177,0.22);box-shadow:0 14px 40px rgba(0,0,0,0.35);}
+.qi-faixa{height:7px;background:linear-gradient(90deg,#c2185b 0 33%,#f48fb1 33% 66%,#fce4ec 66% 100%);}
+.qi-topo{padding:28px;display:flex;gap:28px;align-items:center;flex-wrap:wrap;justify-content:center;}
+.qi-foto{position:relative;width:210px;height:272px;flex:0 0 auto;border-radius:18px;border:4px solid #fff;box-shadow:0 0 0 4px #fff,0 0 0 7px #f48fb1,0 14px 32px rgba(0,0,0,0.4);background:linear-gradient(135deg,#5c1a3a,#c2185b);display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff;font:700 72px/1 'Cormorant Garamond',Georgia,serif;letter-spacing:1px;}
+.qi-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;}
+.qi-info{flex:1 1 320px;min-width:260px;}
+.qi-selo{display:inline-block;background:rgba(244,143,177,0.14);border:1px solid rgba(244,143,177,0.4);color:#fce4ec;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;margin-bottom:10px;}
+.qi-nome{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:700;line-height:1.15;color:#fff;}
+.qi-cargo{font-size:15px;color:#f48fb1;font-weight:600;margin-top:6px;}
+.qi-info p{font-size:14.5px;line-height:1.7;color:rgba(252,228,236,0.82);margin-top:12px;max-width:620px;}
+.qi-move{padding:16px 28px 2px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid rgba(244,143,177,0.14);}
+.qi-move b{font-size:12.5px;font-weight:700;color:#f48fb1;margin-right:2px;}
+.qi-move span{font-size:12.5px;font-weight:500;color:#fce4ec;background:rgba(244,143,177,0.1);border:1px solid rgba(244,143,177,0.28);border-radius:999px;padding:5px 11px;}
+.qi-corpo{padding:16px 28px 30px;}
+.qi-corpo h3{font-family:'Outfit',sans-serif;font-size:13px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;color:#fce4ec;margin:10px 0 14px;}
+.qi-corpo h3.qi-h3-ferr{margin:26px 0 6px;}
+.qi-intro{font-size:14px;line-height:1.6;color:rgba(252,228,236,0.82);margin:0 0 14px;}
+.qi-intro strong{color:#fff;}
+.qi-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px;}
+.qi-item{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.045);border:1px solid rgba(244,143,177,0.16);border-left:4px solid var(--c);box-shadow:0 3px 10px rgba(0,0,0,0.18);}
+.qi-ico{flex:0 0 auto;width:40px;height:40px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-size:20px;background:color-mix(in srgb,var(--c) 18%,transparent);}
+.qi-txt{font-size:13.5px;color:#fdeef3;font-weight:500;line-height:1.35;}
+.qi-tag{margin-left:6px;font-size:10px;font-weight:700;color:#2a0b1c;background:var(--c);border-radius:999px;padding:2px 7px;text-transform:uppercase;letter-spacing:0.4px;white-space:nowrap;}
+a.qi-ferr{align-items:flex-start;text-decoration:none;transition:background .15s,transform .15s;}
+a.qi-ferr:hover{background:rgba(255,255,255,0.08);transform:translateY(-1px);}
+.qi-ferr img{flex:0 0 auto;width:44px;height:44px;border-radius:10px;object-fit:contain;background:#fff;padding:3px;}
+.qi-ferr .qi-fn{display:block;font-size:14.5px;font-weight:700;color:#fff;}
+.qi-ferr .qi-ff{display:block;font-size:13px;color:rgba(252,228,236,0.78);line-height:1.45;margin-top:2px;}
+.qi-ferr .qi-fu{display:block;font-size:12.5px;color:var(--c);font-weight:600;margin-top:4px;overflow-wrap:anywhere;}
+.qi-zap{margin-top:22px;text-align:center;}
+@media(max-width:600px){.qi-topo,.qi-move,.qi-corpo{padding-left:18px;padding-right:18px}.qi-info{text-align:center}.qi-nome{font-size:26px}}
 
 /* CTA */
 .cta-section{
@@ -485,16 +459,14 @@ footer a:hover{text-decoration:underline;}
 ::-webkit-scrollbar-thumb{background:rgba(13,17,23,0.15);border-radius:10px}
 
 @media(max-width:900px){
-  .mani-grid,.sobre-grid{grid-template-columns:1fr}
+  .mani-grid{grid-template-columns:1fr}
   .diag-grid{grid-template-columns:1fr 1fr}
   .steps{grid-template-columns:1fr 1fr}.steps::before{display:none}
   .eixos-grid{grid-template-columns:1fr}
 }
-@media(max-width:900px){.realizacoes{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){
   .diag-grid{grid-template-columns:1fr}
   nav .nav-links{display:none}
-  .realizacoes{grid-template-columns:1fr}
 }
 
 /* AVISO DE PRIVACIDADE (consentimento do chat) */
@@ -650,7 +622,7 @@ footer a:hover{text-decoration:underline;}
     <a href="#diagnostico">O Diagnóstico</a>
     <a href="#base-legal">Conhecimento</a>
     <a href="#privacidade">Privacidade</a>
-    <a href="#sobre">Sobre</a>
+    <a href="#idealizadora">Quem idealizou</a>
     <button class="nav-instalar btn-instalar nav-m" hidden title="Instalar o app">📲 <span>Instalar app</span></button>
     <a href="#ferramenta" class="nav-cta nav-m"><span class="cta-longo">Usar a InspireIA</span><span class="cta-curto">Chat</span></a>
   </div>
@@ -1025,55 +997,58 @@ footer a:hover{text-decoration:underline;}
   </div>
 </section>
 
-<!-- SOBRE -->
-<section class="sobre" id="sobre">
+<!-- QUEM IDEALIZOU -->
+<section class="qi" id="idealizadora">
   <div class="container">
-    <div class="sobre-grid">
-      <div class="sobre-left">
-        <div class="sobre-foto-wrap">
-          <img src="/img/sanmya-foto.jpg" alt="Sanmya Beatriz Tiradentes Leite">
-          <div class="sobre-foto-overlay">
-            <div class="sobre-foto-nome">Sanmya Tiradentes</div>
-            <div class="sobre-foto-cargo">Dirigente de Polícia Científica do Amazonas</div>
-          </div>
-        </div>
-        <div class="sobre-logo-card">
-          <img src="/img/sanmya-assinatura.jpg" alt="Sanmya Tiradentes">
-        </div>
-        <div class="sobre-credenciais">
-          <div class="cred-item">⚖️ Dirigente de Polícia Científica do AM</div>
-          <div class="cred-item">🦷 Perita Odontolegista PCAM</div>
-          <div class="cred-item">🔥 Capitão-Dentista CBMAM</div>
-          <div class="cred-item">🏅 Lean Six Sigma Master Black Belt</div>
-          <div class="cred-item">🧠 Especialista em Neurociência — PUC-PR</div>
-          <div class="cred-item">🎓 Master Coach Integral Sistêmico</div>
-          <div class="cred-item">🌟 Alumni RenovaBR</div>
-        </div>
-              </div>
-      <div class="sobre-text">
-        <h2>Uma liderança que inspira pessoas a serem a melhor versão de si mesmas.</h2>
-        <p>Sanmya Beatriz Tiradentes Leite é Perita Odontolegista da Polícia Civil do Amazonas e Dirigente de Polícia Científica do Amazonas, à frente do Departamento de Polícia Técnico-Científica. É também Capitão-Dentista do Corpo de Bombeiros Militar do Amazonas, Lean Six Sigma Master Black Belt e apaixonada por neurociência, liderança e pelo poder das relações humanas.</p>
-        <p>A InspireIA nasce dos <a href="#principios" style="color:var(--red);font-weight:600;text-decoration:none">18 Princípios de Liderança</a> que Sanmya pratica e contagia em sua gestão — fundados na crença de que neurônios-espelho nos tornam responsáveis pelo ambiente que criamos, e de que pessoas empoderadas, tratadas com confiança e propósito, entregam o melhor de si.</p>
-        <blockquote>"Nossa missão é fazer uma diferença positiva na vida das pessoas, trazendo conforto e bem-estar tanto para nossos colaboradores quanto para nossos clientes. Somos apaixonados por pessoas e amamos vê-las encantadas e felizes."</blockquote>
-        <div class="realizacoes">
-          <div class="real-item"><div class="real-num">18</div><div class="real-desc">Princípios de Liderança aplicados diariamente</div></div>
-          <div class="real-item"><div class="real-num">MBB</div><div class="real-desc">Lean Six Sigma Master Black Belt</div></div>
-          <div class="real-item"><div class="real-num">💕</div><div class="real-desc">Neurociência, Disney e Comunicação integrados</div></div>
-          <div class="real-item"><div class="real-num">∞</div><div class="real-desc">Impacto positivo nas pessoas ao redor</div></div>
-        </div>
-        <div class="sobre-tags">
-          <span class="sobre-tag">Neurociência</span>
-          <span class="sobre-tag">Liderança Servidora</span>
-          <span class="sobre-tag">Método Disney</span>
-          <span class="sobre-tag">CNV</span>
-          <span class="sobre-tag">Hábitos Atômicos</span>
-          <span class="sobre-tag">Parentalidade</span>
-          <span class="sobre-tag">Lean Six Sigma</span>
-          <span class="sobre-tag">Propósito</span>
+    <h2 class="section-title">Quem idealizou</h2>
+    <p class="qi-sub">A perita por trás da InspireIA.</p>
+    <div class="qi-card">
+      <div class="qi-faixa"></div>
+      <div class="qi-topo">
+        <div class="qi-foto" aria-label="Sanmya Tiradentes">ST<img src="/img/sanmya-tiradentes.jpg" alt="Sanmya Beatriz Tiradentes Leite" width="210" height="272" loading="lazy" onerror="this.remove()"></div>
+        <div class="qi-info">
+          <span class="qi-selo">✨ Idealizadora &amp; Desenvolvedora</span>
+          <div class="qi-nome">Sanmya Beatriz Tiradentes Leite</div>
+          <div class="qi-cargo">Perita Odontolegista · Diretora do DPTC-AM</div>
+          <p>Perita da Polícia Civil do Amazonas movida por um propósito: desburocratizar e transformar o serviço público. Uno a rotina pericial ao que amo — Lean, tecnologia, neurociência, liderança e gestão — para colocar a Inteligência Artificial a serviço de uma mentoria comportamental gratuita, que ajuda cada pessoa a liderar, se relacionar e agir com mais intenção.</p>
         </div>
       </div>
+      <div class="qi-move"><b>O que me move:</b><span>⚙️ Lean</span><span>🛒 Compras Públicas</span><span>💻 Tecnologia</span><span>🧠 Neurociência</span><span>🌟 Liderança</span><span>🗣️ Comunicação</span><span>🏰 Disney</span></div>
+      <div class="qi-corpo">
+        <h3>🎓 Formação &amp; atuação profissional</h3>
+        <div class="qi-grade">
+          <div class="qi-item" style="--c:#f48fb1"><span class="qi-ico">🦷</span><span class="qi-txt">Perita Odontolegista PCAM / Capitão-Dentista CBMAM</span></div>
+          <div class="qi-item" style="--c:#ce93d8"><span class="qi-ico">🏛️</span><span class="qi-txt">Diretora do Departamento de Polícia Técnico-Científica do Amazonas</span></div>
+          <div class="qi-item" style="--c:#ec407a"><span class="qi-ico">🎯</span><span class="qi-txt">Master Coach Integral Sistêmico</span></div>
+          <div class="qi-item" style="--c:#f8bbd0"><span class="qi-ico">🤝</span><span class="qi-txt">Especialista em Gestão de Pessoas e Negócios</span></div>
+          <div class="qi-item" style="--c:#f48fb1"><span class="qi-ico">🧠</span><span class="qi-txt">Especialista em Neurociência, Psicologia Positiva e Mindfulness</span></div>
+          <div class="qi-item" style="--c:#ce93d8"><span class="qi-ico">📊</span><span class="qi-txt">MBA em Qualidade e Processos</span></div>
+          <div class="qi-item" style="--c:#ec407a"><span class="qi-ico">⚕️</span><span class="qi-txt">MBA em Lean Seis Sigma na Área da Saúde</span></div>
+          <div class="qi-item" style="--c:#f8bbd0"><span class="qi-ico">📋</span><span class="qi-txt">MBA em Gestão de Projetos</span></div>
+          <div class="qi-item" style="--c:#f48fb1"><span class="qi-ico">♻️</span><span class="qi-txt">MBA em Lean Seis Sigma e Excelência Operacional</span></div>
+          <div class="qi-item" style="--c:#ce93d8"><span class="qi-ico">🚚</span><span class="qi-txt">MBA em Logística e Supply Chain</span></div>
+          <div class="qi-item" style="--c:#ec407a"><span class="qi-ico">📈</span><span class="qi-txt">MBA em Melhoria Contínua</span></div>
+          <div class="qi-item" style="--c:#f8bbd0"><span class="qi-ico">🔬</span><span class="qi-txt">Especialização em Perícias Forenses</span></div>
+          <div class="qi-item" style="--c:#f48fb1"><span class="qi-ico">🖼️</span><span class="qi-txt">Especialização em Perícias em Imagens e Documentos Digitais</span></div>
+          <div class="qi-item" style="--c:#ce93d8"><span class="qi-ico">💻</span><span class="qi-txt">Especialização em Computação Forense e Segurança da Informação<span class="qi-tag">cursando</span></span></div>
+        </div>
+        <h3 class="qi-h3-ferr">🛠️ Outras ferramentas que desenvolvi</h3>
+        <p class="qi-intro">Já desenvolvi <strong>mais de 13 ferramentas</strong> com Inteligência Artificial para o serviço público, a educação e o empreendedorismo. Algumas delas:</p>
+        <div class="qi-grade">
+          <a class="qi-item qi-ferr" style="--c:#f48fb1" href="https://www.policiacientifica.com.br" target="_blank" rel="noopener noreferrer"><img src="/ferramentas/policia.png" alt="Logo PolicIA Científica" width="44" height="44" loading="lazy"><span><span class="qi-fn">PolicIA Científica</span><span class="qi-ff">Laudos periciais com IA: 155 modelos de exame, o perito decide e recebe o .docx pronto para assinar.</span><span class="qi-fu">www.policiacientifica.com.br ↗</span></span></a>
+          <a class="qi-item qi-ferr" style="--c:#ce93d8" href="https://www.desburocratizaia.com.br" target="_blank" rel="noopener noreferrer"><img src="/ferramentas/desburocratizaia.png" alt="Logo DesburocratizaIA" width="44" height="44" loading="lazy"><span><span class="qi-fn">DesburocratizaIA</span><span class="qi-ff">Assistente gratuito para desburocratizar o serviço público, com foco em ética e garantia de direitos.</span><span class="qi-fu">www.desburocratizaia.com.br ↗</span></span></a>
+          <a class="qi-item qi-ferr" style="--c:#ec407a" href="https://www.executeia.com.br" target="_blank" rel="noopener noreferrer"><img src="/ferramentas/executeia.svg" alt="Logo ExecuteIA" width="44" height="44" loading="lazy"><span><span class="qi-fn">ExecuteIA</span><span class="qi-ff">Documentos de contratação pública (DFD, ETP, TR, análise de riscos) com pesquisa de preços — Lei 14.133/2021.</span><span class="qi-fu">www.executeia.com.br ↗</span></span></a>
+          <a class="qi-item qi-ferr" style="--c:#f8bbd0" href="https://www.despachaia.com.br" target="_blank" rel="noopener noreferrer"><img src="/ferramentas/despachaia.png" alt="Logo DespachaIA" width="44" height="44" loading="lazy"><span><span class="qi-fn">DespachaIA</span><span class="qi-ff">Redação oficial para servidores: despachos, ofícios, memorandos e pareceres prontos para assinar.</span><span class="qi-fu">www.despachaia.com.br ↗</span></span></a>
+          <a class="qi-item qi-ferr" style="--c:#f48fb1" href="https://www.autoriacientifica.com.br" target="_blank" rel="noopener noreferrer"><img src="/ferramentas/autoria.png" alt="Logo AutorIA Científica" width="44" height="44" loading="lazy"><span><span class="qi-fn">AutorIA Científica</span><span class="qi-ff">Escrita científica com procedência: busca em bases abertas, fichamento e citação rastreável.</span><span class="qi-fu">www.autoriacientifica.com.br ↗</span></span></a>
+          <a class="qi-item qi-ferr" style="--c:#ce93d8" href="https://www.persisteia.com.br" target="_blank" rel="noopener noreferrer"><img src="/ferramentas/persisteia.png" alt="Logo PersisteIA" width="44" height="44" loading="lazy"><span><span class="qi-fn">PersisteIA</span><span class="qi-ff">Cronograma de estudos para concurso a partir do edital, com podcast, mapas mentais, flashcards e questões.</span><span class="qi-fu">www.persisteia.com.br ↗</span></span></a>
+          <a class="qi-item qi-ferr" style="--c:#ec407a" href="https://www.desenhaula.com.br" target="_blank" rel="noopener noreferrer"><img src="/ferramentas/desenhaula.svg" alt="Logo Desenhaula" width="44" height="44" loading="lazy"><span><span class="qi-fn">Desenhaula</span><span class="qi-ff">Fotografe o capítulo e receba a apostila ilustrada, com questões, gabarito e podcast.</span><span class="qi-fu">www.desenhaula.com.br ↗</span></span></a>
+          <a class="qi-item qi-ferr" style="--c:#f8bbd0" href="https://www.publiqueia.com.br" target="_blank" rel="noopener noreferrer"><img src="/ferramentas/publiqueia.svg" alt="Logo PubliqueIA" width="44" height="44" loading="lazy"><span><span class="qi-fn">PubliqueIA</span><span class="qi-ff">Logo, manual de design e campanhas de Instagram na identidade da sua marca.</span><span class="qi-fu">www.publiqueia.com.br ↗</span></span></a>
+        </div>
+        <div class="qi-zap"><a class="btn-primary" href="https://wa.me/5592991521031?text=Ol%C3%A1%2C%20Sanmya!%20Vi%20a%20InspireIA%20e%20gostaria%20de%20conversar." target="_blank" rel="noopener noreferrer">💬 Falar com a Sanmya no WhatsApp</a></div>
+      </div>
     </div>
-  </div></section>
+  </div>
+</section>
 
 
 <!-- 18 PRINCÍPIOS DE LIDERANÇA -->
