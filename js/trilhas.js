@@ -12,7 +12,7 @@
   function fezHoje(s, hoje) { return feitos(s).indexOf(hoje) !== -1; }
   function concluida(s) { return feitos(s).length >= TOTAL; }
 
-  // O que mostrar num dia: 'feito', 'fazer' (libera o botão), 'amanha' (dá para ler, não para marcar) ou 'adiante'.
+  // O que mostrar num dia: 'feito', 'fazer' (libera o botão), 'amanha' (fechado: só diz quando abre) ou 'adiante'.
   function situacaoDia(s, i, hoje) {
     var n = feitos(s).length;
     if (i < n) return 'feito';
@@ -24,15 +24,19 @@
   // antes, passar o dedo ou o mouse mostrava os títulos dos 21 dias.
   function nomeDoDia(s, i, hoje, titulo) {
     var sit = situacaoDia(s, i, hoje);
-    return 'Dia ' + (i + 1) + (sit === 'feito' || sit === 'fazer' ? ': ' + titulo : sit === 'amanha' ? ': para amanhã' : ': ainda não chegou');
+    return 'Dia ' + (i + 1) + (sit === 'feito' || sit === 'fazer' ? ': ' + titulo : sit === 'amanha' ? ': abre amanhã' : ': ainda não chegou');
   }
 
   // Setas da seção Hoje: volta quantos dias quiser, mas não passa de hoje.
   function outroDia(desloc, passo) { return Math.min(0, desloc + passo); }
 
-  function rotulo(s) {
+  // O texto do passo só aparece no dia dele: quem já fez o de hoje vê quando o próximo abre, não uma prévia.
+  function podeLer(s, i, hoje) { var sit = situacaoDia(s, i, hoje); return sit === 'feito' || sit === 'fazer'; }
+
+  function rotulo(s, hoje) {
     if (!s) return 'Começar trilha';
     if (concluida(s)) return '✓ Concluída';
+    if (fezHoje(s, hoje)) return 'Dia ' + (proximoDia(s) + 1) + ' abre amanhã';
     return (feitos(s).length ? 'Continuar' : 'Começar') + ' · dia ' + (proximoDia(s) + 1);
   }
 
@@ -51,6 +55,6 @@
   function pedeEscrita(acao) { return /escrev|por escrito|\banot|\blist(e|ar|a de)\b|regist(re|rar)|caderno|\bpapel\b/i.test(acao || ''); }
 
   var R = {TOTAL: TOTAL, feitos: feitos, proximoDia: proximoDia, fezHoje: fezHoje, concluida: concluida, situacaoDia: situacaoDia,
-    nomeDoDia: nomeDoDia, outroDia: outroDia, rotulo: rotulo, emAndamento: emAndamento, pedeEscrita: pedeEscrita};
+    nomeDoDia: nomeDoDia, podeLer: podeLer, outroDia: outroDia, rotulo: rotulo, emAndamento: emAndamento, pedeEscrita: pedeEscrita};
   if (typeof module !== 'undefined' && module.exports) module.exports = R; else raiz.INSPIRE_TRILHAS = R;
 })(this);

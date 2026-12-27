@@ -224,7 +224,7 @@
     }
     if (p[0] === 'tri') {
       var t = C.trilhas.filter(function (x) { return x.id === p[1]; })[0], dia = t.dias[i];
-      return {tag: 'TRILHA · ' + t.nome.toUpperCase(), titulo: 'Dia ' + (i + 1) + ': ' + dia.titulo, texto: dia.acao, rodape: '21 dias para mudar um hábito'};
+      return {tag: 'TRILHA · ' + t.nome.toUpperCase(), titulo: 'Dia ' + (i + 1) + ': ' + dia.titulo, texto: dia.acao, rodape: 'Trilhas de 21 dias, um passo por dia'};
     }
     return null;
   }
@@ -613,14 +613,14 @@
       var i = feitoHoje ? x.s.feitos.length - 1 : Math.min(x.s.feitos.length, 20), dia = x.t.dias[i];
       cards.push('<!--k:tri:' + x.t.id + ':' + i + '--><div class="hj-tag">🧭 Trilha · ' + esc(x.t.nome) + '</div><div class="tr-dia-num">Dia ' + (i + 1) + ' de 21</div>' +
         '<h3 class="hj-tit">' + esc(dia.titulo) + '</h3><p>' + esc(dia.acao) + '</p><p class="tr-pq"><strong>Por quê:</strong> ' + esc(dia.por_que) + '</p>' +
-        (feitoHoje ? '<p class="tr-msg">✓ Você já fez o passo de hoje. O próximo libera amanhã.</p>'
+        (feitoHoje ? '<p class="tr-msg">✓ Você já fez o passo de hoje. O dia ' + (i + 2) + ' abre amanhã.</p>'
           : '<button class="btn-primary" data-feito="' + esc(x.t.id) + '">✓ Fiz hoje</button>') +
-        '<button class="hj-btn" data-md-trilha="' + esc(x.t.id) + '">' + (feitoHoje ? 'Ver o próximo dia' : '✍️ Abrir na trilha para escrever') + '</button>' +
+        '<button class="hj-btn" data-md-trilha="' + esc(x.t.id) + '">' + (feitoHoje ? 'Abrir minha trilha' : '✍️ Abrir na trilha para escrever') + '</button>' +
         '<button class="hj-btn" data-md-lista-trilhas="1">🔁 Incluir ou trocar trilha</button>');
     });
     else if (comTri && conc) {
       cards.push(cartaoEscolherTrilha('🎉 Você concluiu ' + esc(conc.t.nome) + '!',
-        '21 dias de prática: isso já faz parte de quem você é. Que tal a próxima?'));
+        'Foram 21 dias de prática. Que tal a próxima?'));
     } else if (comTri) {
       cards.push(cartaoEscolherTrilha('🧭 Escolha sua trilha', 'Uma microação por dia, durante 21 dias.'));
     }

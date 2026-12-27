@@ -13,8 +13,12 @@ const copia = JSON.stringify(antigo);
 // fez o dia 1 ontem: hoje abre o dia 2, liberado
 assert.equal(T.proximoDia(antigo.habitos), 1);
 assert.equal(T.situacaoDia(antigo.habitos, 1, '2026-12-26'), 'fazer');
-// fez o dia 1 hoje: "Continuar · dia 2" abre o dia 2 (para ler), e não o dia 1 de novo
-assert.equal(T.rotulo(antigo.habitos), 'Continuar · dia 2');
+// fez o dia 1 hoje: o dia 2 fica fechado até amanhã
+assert.equal(T.rotulo(antigo.habitos, '2026-12-25'), 'Dia 2 abre amanhã');
+assert.equal(T.rotulo(antigo.habitos, '2026-12-26'), 'Continuar · dia 2');
+assert.equal(T.podeLer(antigo.habitos, 1, '2026-12-25'), false);
+assert.equal(T.podeLer(antigo.habitos, 0, '2026-12-25'), true);
+assert.equal(T.podeLer(antigo.habitos, 1, '2026-12-26'), true);
 assert.equal(T.proximoDia(antigo.habitos), 1);
 assert.equal(T.situacaoDia(antigo.habitos, 1, '2026-12-25'), 'amanha');
 assert.equal(T.situacaoDia(antigo.habitos, 0, '2026-12-25'), 'feito');
@@ -32,7 +36,7 @@ assert.equal(T.emAndamento({ ...duas, velha: { ...duas.velha, mexida: '2026-12-2
 const nome = (s, i, hoje) => T.nomeDoDia(s, i, hoje, 'SEGREDO');
 assert.equal(nome(antigo.habitos, 0, '2026-12-25'), 'Dia 1: SEGREDO');
 assert.equal(nome(antigo.habitos, 1, '2026-12-26'), 'Dia 2: SEGREDO');
-assert.equal(nome(antigo.habitos, 1, '2026-12-25'), 'Dia 2: para amanhã');
+assert.equal(nome(antigo.habitos, 1, '2026-12-25'), 'Dia 2: abre amanhã');
 for (let i = 2; i < 21; i++) assert.ok(!nome(antigo.habitos, i, '2026-12-26').includes('SEGREDO'), 'dia ' + (i + 1));
 // seção Hoje: volta aos dias anteriores, mas não passa de hoje
 assert.equal(T.outroDia(0, 1), 0); assert.equal(T.outroDia(-1, 1), 0); assert.equal(T.outroDia(0, -1), -1);
@@ -48,10 +52,43 @@ assert.equal(T.proximoDia({ inicio: 'x' }), 0);
 globalThis.window = {}; req('../../conteudo/diario.js');
 for (const t of window.INSPIRE_CONTEUDO.trilhas) assert.ok(T.pedeEscrita(t.dias[0].acao), t.id);
 
+// tela de verdade (js/hoje.js com página de mentira): depois do "Fiz hoje", nada do dia 2 aparece até a data
+function tela(guardado, dia) {
+  const els = {}, ouvintes = [], dados = { inspireia_trilhas: JSON.stringify(guardado) };
+  const el = id => els[id] = els[id] || { id, style: {}, dataset: {}, innerHTML: '', textContent: '', scrollIntoView() {}, querySelector: () => null, classList: { add() {}, remove() {}, contains: () => true } };
+  const relogio = { agora: new Date(dia + 'T21:00:00') };
+  class Data extends Date { constructor(...a) { a.length ? super(...a) : super(relogio.agora.getTime()); } }
+  const w = { INSPIRE_CONTEUDO: window.INSPIRE_CONTEUDO, INSPIRE_TRILHAS: T, addEventListener() {} };
+  const janela = vm.createContext(Object.assign(w, { window: w, Date: Data, setTimeout() {}, CustomEvent: class {}, localStorage: { getItem: k => dados[k] ?? null, setItem: (k, v) => { dados[k] = String(v); } },
+    document: { readyState: 'complete', visibilityState: 'visible', getElementById: el, querySelector: () => null, querySelectorAll: () => [], dispatchEvent() {}, addEventListener: (n, f) => ouvintes.push([n, f]) } }));
+  vm.runInContext(fs.readFileSync(new URL('../../js/hoje.js', import.meta.url), 'utf8'), janela);
+  const disparar = (n, ev) => ouvintes.filter(o => o[0] === n).forEach(o => o[1](ev));
+  const tocar = dataset => { const b = { dataset }; disparar('click', { preventDefault() {}, target: { dataset: {}, closest: s => s === 'button' ? b : null } }); };
+  return { el, tocar, relogio, voltar: () => disparar('visibilitychange', {}) };
+}
+for (const t of window.INSPIRE_CONTEUDO.trilhas) {
+  const p = tela({}, '2026-12-27'), html = () => p.el('tr-detalhe').innerHTML, d2 = t.dias[1];
+  const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const vazou = () => [d2.titulo, d2.acao, d2.por_que].filter(x => html().includes(esc(x)));
+  p.tocar({ trilha: t.id }); assert.ok(html().includes(esc(t.dias[0].acao)));
+  p.tocar({ feito: t.id });
+  assert.ok(html().includes('O dia 2 abre amanhã, segunda-feira, 28 de dezembro')); assert.ok(!html().includes('Ver o dia 2')); assert.deepEqual(vazou(), []);
+  for (const toque of [{ trilha: t.id }, { verDia: '1' }]) {
+    p.tocar(toque); assert.ok(html().includes('🔒 Abre amanhã, segunda-feira, 28 de dezembro')); assert.deepEqual(vazou(), []);
+    assert.ok(!html().includes('data-conversa-trilha') && !html().includes('tr-nota'));
+  }
+  assert.ok(p.el('tr-lista').innerHTML.includes('Dia 2 abre amanhã') && p.el('hero-trilha').textContent.endsWith('dia 2 abre amanhã'));
+  // o app ficou aberto e virou o dia
+  p.relogio.agora = new Date('2026-12-28T06:00:00'); p.voltar();
+  assert.equal(vazou().length, 3); assert.ok(html().includes('✓ Fiz hoje')); assert.ok(p.el('hero-trilha').textContent.startsWith('🧭 Continuar'));
+}
+
 // nada de promessa absoluta na página, e o aviso de IA aparece nos dois lugares do devocional
 const ler = f => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
 const pagina = ler('index.html');
-for (const frase of ['não inventa', 'já provou', 'Cuddy provou', '37 vezes melhor']) assert.ok(!pagina.includes(frase), frase);
+for (const frase of ['não inventa', 'já provou', 'Cuddy provou', '37 vezes melhor', 'impacto real', 'Transformadora', 'marca para sempre', 'prosperidade começa', 'nunca é tarde demais', 'isso muda as relações']) assert.ok(!pagina.includes(frase), frase);
 for (const f of ['js/hoje.js', 'js/notificacoes.js']) assert.ok(ler(f).includes("inspireAviso('dev')"), f);
 for (const m of pagina.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(m[1]);
+for (const f of ['js/hoje.js', 'js/notificacoes.js']) for (const frase of ['muda uma vida', 'mudar um hábito', 'faz parte de quem você é', 'Ver o próximo dia']) assert.ok(!ler(f).includes(frase), f + ': ' + frase);
+for (const frase of ['entrega mais', 'nova versão de você', 'Reacenda', 'sem ser governado']) assert.ok(!window.INSPIRE_CONTEUDO.trilhas.some(t => t.subtitulo.includes(frase)), frase);
 console.log('trilhas: ok');
