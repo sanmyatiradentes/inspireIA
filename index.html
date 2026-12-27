@@ -471,23 +471,6 @@ footer a:hover{text-decoration:underline;}
   nav .nav-links{display:none}
 }
 
-/* AVISO DE PRIVACIDADE (consentimento do chat) */
-#consent-banner{
-  position:fixed;bottom:0;left:0;right:0;z-index:400;
-  background:rgba(43,10,27,.98);backdrop-filter:blur(10px);
-  padding:1rem clamp(1rem,4vw,2rem) calc(1rem + env(safe-area-inset-bottom));
-  box-shadow:0 -4px 24px rgba(0,0,0,.3);
-  display:flex;align-items:center;gap:1rem 1.25rem;flex-wrap:wrap;
-  transition:transform .3s;
-}
-#consent-banner.hidden{transform:translateY(110%)}
-#consent-banner p{font-size:.82rem;color:rgba(255,255,255,.78);line-height:1.55;flex:1;min-width:220px}
-#consent-banner a{color:var(--gold);font-weight:600}
-.consent-btns{display:flex;gap:.6rem;flex-shrink:0}
-.btn-aceitar{background:var(--red);color:#fff;border:none;border-radius:7px;padding:.6rem 1.4rem;font-size:.85rem;font-weight:700;cursor:pointer;font-family:inherit;transition:background .15s}
-.btn-aceitar:hover{background:var(--red-hover)}
-.btn-recusar{background:transparent;color:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.18);border-radius:7px;padding:.6rem .9rem;font-size:.82rem;cursor:pointer;font-family:inherit;transition:all .15s}
-.btn-recusar:hover{color:#fff;border-color:rgba(255,255,255,.4)}
 .mobile-lei-chip:hover{background:var(--navy);color:#fff}
 
 .modos-grid-resp{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;margin-top:2.5rem;}
@@ -665,15 +648,6 @@ footer a:hover{text-decoration:underline;}
 </head>
 <body>
 
-<!-- BANNER LGPD -->
-<div id="consent-banner">
-  <p>🔒 Para usar o chat, o que você escrever ou gravar é enviado ao Google Gemini só para gerar a resposta. Não guardamos conversas nem pedimos cadastro. <a href="#privacidade">Saiba mais</a>.</p>
-  <div class="consent-btns">
-    <button class="btn-aceitar" onclick="aceitarConsent()">Aceito</button>
-    <button class="btn-recusar" onclick="recusarConsent()">Não aceito</button>
-  </div>
-</div>
-
 <!-- NAV -->
 <nav>
   <a href="#" class="nav-logo">
@@ -682,13 +656,13 @@ footer a:hover{text-decoration:underline;}
   </a>
   <div class="nav-links">
     <a href="#hoje" class="nav-m">Hoje</a>
-    <a href="#trilhas" class="nav-m">Trilhas</a>
+    <a href="#ferramenta" class="nav-m">Chat</a>
     <a href="#diagnostico">O Diagnóstico</a>
     <a href="#base-legal">Conhecimento</a>
     <a href="#privacidade">Privacidade</a>
     <a href="#idealizadora">Quem idealizou</a>
     <button class="nav-instalar btn-instalar nav-m" hidden title="Instalar o app">📲 <span>Instalar app</span></button>
-    <a href="#ferramenta" class="nav-cta nav-m"><span class="cta-longo">Usar a InspireIA</span><span class="cta-curto">Chat</span></a>
+    <a href="#trilhas" class="nav-cta nav-m"><span class="cta-longo">Trilhas de 21 dias</span><span class="cta-curto">Trilhas</span></a>
   </div>
 </nav>
 
@@ -698,13 +672,25 @@ footer a:hover{text-decoration:underline;}
   <h1>Pessoas movem<br><em>pessoas.</em><br>Comece por você.</h1>
   <p class="hero-sub">A InspireIA é sua mentora comportamental de bolso. Ela une neurociência, psicologia, sabedoria ancestral e as melhores obras do mundo — das 5 Linguagens do Amor a Como Chegar ao Sim — para te ajudar a liderar melhor, amar com mais consciência e se comunicar com impacto real. Gratuita. Acessível. Transformadora.</p>
   <div class="hero-btns">
-    <a href="#ferramenta" class="btn-primary">💕 Usar a InspireIA</a>
+    <a href="#trilhas" class="btn-primary" id="hero-trilha">🧭 Começar uma trilha de 21 dias</a>
     <a href="#hoje" class="btn-secondary">☀️ Seu dia de hoje</a>
   </div>
+  <p class="hero-chat">Quer falar de uma situação específica? <a href="#ferramenta">Converse com a mentora</a>.</p>
   <div class="hero-stats">
     <div class="hero-stat"><strong>18</strong><span>princípios de liderança<br>vividos na prática</span></div>
     <div class="hero-stat"><strong>8 eixos</strong><span>de conhecimento integrado<br>para o seu crescimento</span></div>
     <div class="hero-stat"><strong>100%</strong><span>gratuito — sem cadastro,<br>sem instalação</span></div>
+  </div>
+</section>
+
+<!-- TRILHAS DE 21 DIAS -->
+<section id="trilhas">
+  <div class="container">
+    <div class="section-label">Desenvolver pessoas</div>
+    <h2 class="section-title">Trilhas de <em>21 dias</em></h2>
+    <p class="section-sub">Uma microação por dia, pequena e concreta. Escolha uma trilha, faça o passo de hoje e volte amanhã. Seu progresso fica salvo no seu próprio aparelho, sem cadastro.</p>
+    <div class="tr-detalhe" id="tr-detalhe"></div>
+    <div class="tr-lista" id="tr-lista"></div>
   </div>
 </section>
 
@@ -741,17 +727,6 @@ footer a:hover{text-decoration:underline;}
     <h3 class="hj-subtit">Aprendizado do dia</h3>
     <div class="hj-abas" id="hj-abas" role="tablist"></div>
     <article class="hj-card" id="card-area"></article>
-  </div>
-</section>
-
-<!-- TRILHAS DE 21 DIAS -->
-<section id="trilhas">
-  <div class="container">
-    <div class="section-label">Desenvolver pessoas</div>
-    <h2 class="section-title">Trilhas de <em>21 dias</em></h2>
-    <p class="section-sub">Uma microação por dia, pequena e concreta. Escolha uma trilha, faça o passo de hoje e volte amanhã. Seu progresso fica salvo no seu próprio aparelho, sem cadastro.</p>
-    <div class="tr-detalhe" id="tr-detalhe"></div>
-    <div class="tr-lista" id="tr-lista"></div>
   </div>
 </section>
 
@@ -1239,7 +1214,7 @@ footer a:hover{text-decoration:underline;}
     </div>
     <div style="text-align:center;margin-top:1.5rem"><button class="hj-btn" id="princ-mais" onclick="var g=document.getElementById('princ-grade');g.classList.toggle('recolhido');this.textContent=g.classList.contains('recolhido')?'Ver os 18 princípios':'Mostrar menos'">Ver os 18 princípios</button></div>
     <div style="text-align:center;margin-top:2.5rem">
-      <a href="#ferramenta" class="btn-primary">💕 Conversar com a InspireIA</a>
+      <a href="#ferramenta" class="hj-btn" style="text-decoration:none">💬 Conversar com a mentora</a>
     </div>
   </div>
 </section>
@@ -1248,8 +1223,9 @@ footer a:hover{text-decoration:underline;}
 <section class="cta-section">
   <div class="container">
     <h2>A melhor versão de você<br>começa com uma pergunta honesta.</h2>
-    <p>"Nossa missão é fazer uma diferença positiva na vida das pessoas, trazendo conforto e bem-estar para nossos colaboradores, clientes e parceiros." — Sanmya Tiradentes. Faça sua primeira pergunta agora. É gratuito.</p>
-    <a href="#ferramenta" class="btn-primary">💕 Começar Agora — Gratuito</a>
+    <p>"Nossa missão é fazer uma diferença positiva na vida das pessoas, trazendo conforto e bem-estar para nossos colaboradores, clientes e parceiros." — Sanmya Tiradentes. Comece hoje, com um passo pequeno.</p>
+    <a href="#trilhas" class="btn-primary">🧭 Escolher minha trilha, é gratuito</a>
+    <p class="cta-chat">Ou <a href="#ferramenta">converse com a mentora</a>.</p>
   </div>
 </section>
 
@@ -1433,13 +1409,21 @@ footer a:hover{text-decoration:underline;}
       <div class="chat-main">
         <div id="chat-status">
           <div class="sdot"></div>
-          <span id="status-txt">Aceite os termos abaixo para ativar a InspireIA.</span>
+          <span id="status-txt">Para conversar, responda ao aviso de privacidade abaixo.</span>
         </div>
         <div class="messages" id="messages">
           <div class="welcome-chat" id="welcome">
             <div class="wi">💕</div>
             <h2>Olá. O que está acontecendo?</h2>
             <p>Pode contar — um conflito, uma relação difícil, um padrão que cansa. Vou ajudar você a entender o que está por trás e encontrar um caminho com <strong>ciência, sabedoria e amor inteligente</strong>.</p>
+          </div>
+        </div>
+        <!-- AVISO DE PRIVACIDADE: só o chat precisa dele; trilhas e "Hoje" funcionam sem aceitar nada -->
+        <div class="aviso-chat" id="consent-banner" role="region" aria-label="Aviso de privacidade do chat">
+          <p>🔒 O que você escrever ou gravar aqui vai ao Google Gemini só para gerar a resposta. Não guardamos conversas. <a href="#privacidade">Saiba mais</a></p>
+          <div>
+            <button type="button" onclick="recusarConsent()">Não aceito</button>
+            <button type="button" onclick="aceitarConsent()">Aceito</button>
           </div>
         </div>
         <div class="chat-input-wrap">
@@ -1499,7 +1483,7 @@ footer a:hover{text-decoration:underline;}
     <h2 class="section-title">Seus dados</h2>
     <div class="priv-box">
       <p>A InspireIA não pede cadastro e não guarda suas conversas. O que você escreve ou grava no chat é enviado ao Google Gemini apenas para gerar a resposta, e o Google não usa dados da API para treinar modelos. Por isso pedimos o seu consentimento antes de usar o chat (LGPD, Lei n.º 13.709/2018, art. 7º, I). Evite colocar nomes completos, CPF ou dados de outras pessoas nas perguntas.</p>
-      <p>As seções "Hoje" e "Trilhas" não enviam nada: o conteúdo já vem pronto no site, e o seu progresso fica salvo só no seu aparelho. O botão "Ouvir" usa a voz do próprio celular ou computador. Se você ligar o lembrete diário, guardamos só o endereço de entrega de notificações do seu aparelho, o horário, o fuso, as áreas escolhidas e o passo da trilha, sem nome nem e-mail; desligar o lembrete apaga esses dados. A hospedagem (Vercel) registra dados técnicos de acesso, como IP e horário.</p>
+      <p>As seções "Hoje" e "Trilhas" não enviam nada: o conteúdo já vem pronto no site, e o seu progresso e o que você escreve nas trilhas ficam salvos só no seu aparelho; se você limpar os dados do navegador, eles se apagam. O botão "Ouvir" usa a voz do próprio celular ou computador. Se você ligar o lembrete diário, guardamos só o endereço de entrega de notificações do seu aparelho, o horário, o fuso, as áreas escolhidas e o passo da trilha, sem nome nem e-mail; desligar o lembrete apaga esses dados. A hospedagem (Vercel) registra dados técnicos de acesso, como IP e horário.</p>
       <p>Iniciativa pessoal de Sanmya Beatriz Tiradentes Leite, sem vínculo com órgão público. Dúvidas sobre privacidade: <a href="mailto:sanmyatiradentes@gmail.com">sanmyatiradentes@gmail.com</a>.</p>
     </div>
   </div>
@@ -1682,11 +1666,14 @@ function recusarConsent() {
   consentiu = false;
   var banner = document.getElementById('consent-banner');
   if (banner) banner.classList.add('hidden');
-  setStatus('err', 'Para usar o chat, é preciso aceitar o aviso de privacidade. Recarregue a página para ver de novo.');
-  var input = document.getElementById('user-input');
-  var btn = document.getElementById('btn-send');
-  if (input) input.disabled = true;
-  if (btn) btn.disabled = true;
+  setStatus('', 'Tudo bem: o chat fica desligado. As trilhas e o seu dia funcionam normalmente.');
+}
+
+// Tentou usar o chat sem aceitar: mostra a faixa de novo (nada é enviado e o texto digitado fica no campo).
+function pedirConsent() {
+  var banner = document.getElementById('consent-banner');
+  if (banner) { banner.classList.remove('hidden', 'chama'); void banner.offsetWidth; banner.classList.add('chama'); }
+  setStatus('err', 'Para conversar, responda ao aviso de privacidade abaixo.');
 }
 
 // --- Gemini ---
@@ -1698,7 +1685,7 @@ function verificarGemini() {
 }
 
 async function enviar() {
-  if (!consentiu) { alert('Aceite o aviso de privacidade para usar o chat.'); return; }
+  if (!consentiu) { pedirConsent(); return; }
   var input = document.getElementById('user-input');
   var btn = document.getElementById('btn-send');
   var txt = input.value.trim();
@@ -1763,7 +1750,7 @@ async function enviar() {
 var mediaRecorder = null, audioChunks = [], gravando = false;
 
 async function toggleMic() {
-  if (!consentiu) { alert('Aceite os termos para usar a InspireIA.'); return; }
+  if (!consentiu) { pedirConsent(); return; }
   if (!pronto) { setStatus('err','Aceite o aviso de privacidade para usar o chat.'); return; }
   var btnMic = document.getElementById('btn-mic');
   if (gravando) {
@@ -1866,6 +1853,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <script src="/conteudo/diario.js" defer></script>
 <script src="/conteudo/audios.js" defer></script>
+<script src="/js/trilhas.js" defer></script>
 <script src="/js/hoje.js" defer></script>
 <script src="/js/notificacoes.js" defer></script>
 <script src="/js/app.js"></script>

@@ -90,6 +90,14 @@
     inspireConversar('');
   });
 
+  // Botão principal do topo: com trilha em andamento, abre direto o dia certo.
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('#hero-trilha');
+    if (!a || !a.dataset.atual) return;
+    e.preventDefault();
+    abrirTrilha(a.dataset.atual);
+  });
+
   // --- Seção "Hoje" ---
 
   function renderHoje() {
@@ -269,45 +277,75 @@
 
   // --- Trilhas de 21 dias ---
 
-  function estadoTrilhas() { return ler('inspireia_trilhas', {}); }
+  var T = window.INSPIRE_TRILHAS;   // regras em js/trilhas.js
+  var diaAberto = null;             // {id, i} do dia que está na tela
+  function estadoTrilhas() { return ler('inspireia_trilhas', {}) || {}; }
 
-  // Índice do dia em foco: o que foi feito hoje, senão o próximo a fazer (ou o último, se concluída).
-  function diaAtualTrilha(s) {
-    if (!s) return 0;
-    var n = s.feitos.length;
-    if (s.feitos.indexOf(chaveData(hojeLocal())) !== -1) return n - 1;
-    return Math.min(n, 20);
+  // Anotações de cada dia: ficam só neste aparelho e não vão para o chat, para o lembrete nem para servidor nenhum.
+  function anotacao(id, i) { return (ler('inspireia_anotacoes', {})[id] || {})[i + 1] || ''; }
+  function guardarAnotacao(id, i, texto) {
+    var todas = ler('inspireia_anotacoes', {});
+    todas[id] = todas[id] || {};
+    if (texto.trim()) todas[id][i + 1] = texto; else delete todas[id][i + 1];
+    try { localStorage.setItem('inspireia_anotacoes', JSON.stringify(todas)); return true; } catch (e) { return false; }
   }
+  function campoAnotar(id, i, acao) {
+    var texto = anotacao(id, i), pede = T.pedeEscrita(acao);
+    var campo = '<textarea class="tr-nota" id="tr-nota" rows="5" data-nota="' + esc(id) + '" data-nota-dia="' + i + '" placeholder="Escreva aqui, do seu jeito…">' + esc(texto) + '</textarea>' +
+      '<p class="tr-nota-info"><span>🔒 Fica só neste aparelho. Ninguém recebe, nem a mentora do chat. Se você limpar os dados do navegador, o texto se apaga.</span> <b id="tr-nota-estado" role="status">' + (texto ? 'Salvo' : '') + '</b></p>';
+    return pede || texto
+      ? '<label class="tr-nota-rot" for="tr-nota">' + (pede ? 'Escreva aqui o que o passo pede' : 'Sua anotação deste dia') + '</label>' + campo
+      : '<details class="tr-nota-mais"><summary>✍️ Anotar algo sobre este dia</summary>' + campo + '</details>';
+  }
+  document.addEventListener('input', function (e) {
+    var c = e.target;
+    if (!c.dataset || !c.dataset.nota) return;
+    var ok = guardarAnotacao(c.dataset.nota, Number(c.dataset.notaDia), c.value);
+    $('tr-nota-estado').textContent = !ok ? 'Não consegui salvar neste navegador. Copie o texto antes de sair.' : c.value.trim() ? 'Salvo' : '';
+  });
 
   function renderTrilhas() {
-    var est = estadoTrilhas();
-    $('tr-lista').innerHTML = C.trilhas.map(function (t) {
-      var s = est[t.id], feitos = s ? s.feitos.length : 0;
-      var status = !s ? 'Começar trilha' : (feitos >= 21 ? '✓ Concluída' : 'Continuar · dia ' + (feitos + 1));
+    var est = estadoTrilhas(), atual = T.emAndamento(est);
+    // as que a pessoa já está fazendo vêm primeiro
+    var lista = C.trilhas.slice().sort(function (a, b) {
+      function peso(t) { var s = est[t.id]; return t.id === atual ? 0 : s && !T.concluida(s) ? 1 : 2; }
+      return peso(a) - peso(b);
+    });
+    $('tr-lista').innerHTML = lista.map(function (t) {
+      var s = est[t.id], feitos = T.feitos(s).length;
       return '<div class="tr-card' + (s ? ' iniciada' : '') + '">' +
         '<div class="tr-nome">' + esc(t.nome) + '</div>' +
         '<div class="tr-sub">' + esc(t.subtitulo) + '</div>' +
         '<div class="tr-para">' + esc(t.para_quem) + '</div>' +
         '<div class="tr-fontes">' + esc(t.fontes) + '</div>' +
         '<div class="tr-barra"><span style="width:' + Math.round(feitos / 21 * 100) + '%"></span></div>' +
-        '<button class="hj-btn tr-abrir" data-trilha="' + esc(t.id) + '">' + status + '</button>' +
+        '<button class="hj-btn tr-abrir" data-trilha="' + esc(t.id) + '">' + T.rotulo(s) + '</button>' +
       '</div>';
     }).join('');
+    // botão principal do topo: começar, ou continuar de onde parou
+    var heroi = $('hero-trilha');
+    if (heroi) {
+      heroi.textContent = atual ? '🧭 Continuar minha trilha · dia ' + (T.proximoDia(est[atual]) + 1) : '🧭 Começar uma trilha de 21 dias';
+      heroi.dataset.atual = atual || '';
+    }
   }
 
-  function abrirTrilha(id) {
+  // qual: índice do dia a mostrar; sem ele, abre o próximo dia a fazer.
+  function abrirTrilha(id, qual) {
     var t = C.trilhas.filter(function (x) { return x.id === id; })[0];
+    if (!t) return;
     var est = estadoTrilhas(), s = est[id];
     if (!s) { s = est[id] = {inicio: chaveData(hojeLocal()), feitos: []}; gravar('inspireia_trilhas', est); renderTrilhas(); }
-    var feitos = s.feitos.length;
-    var jaFezHoje = s.feitos.indexOf(chaveData(hojeLocal())) !== -1;
-    var atual = diaAtualTrilha(s);
-    var dia = t.dias[atual];
+    var feitos = T.feitos(s).length;
+    var i = qual == null ? T.proximoDia(s) : Math.max(0, Math.min(qual, T.proximoDia(s)));
+    var dia = t.dias[i], sit = T.situacaoDia(s, i, chaveData(hojeLocal()));
+    diaAberto = {id: id, i: i};
 
     var acoes;
-    if (feitos >= 21) acoes = '<p class="tr-msg">🎉 Você concluiu os 21 dias. Isso já faz parte de quem você é.</p>';
-    else if (jaFezHoje) acoes = '<p class="tr-msg">✓ Feito hoje. O dia ' + (feitos + 1) + ' libera amanhã — hábito se constrói com constância, não com pressa.</p>';
-    else acoes = '<button class="btn-primary tr-feito" data-feito="' + esc(id) + '">✓ Fiz hoje</button>';
+    if (sit === 'fazer') acoes = '<button class="btn-primary tr-feito" data-feito="' + esc(id) + '">✓ Fiz hoje</button>';
+    else if (sit === 'amanha') acoes = '<p class="tr-msg">Você já fez o dia ' + feitos + ' hoje. Este é o próximo: leia com calma e marque como feito a partir de amanhã.</p>';
+    else if (T.concluida(s)) acoes = '<p class="tr-msg">🎉 Você concluiu os 21 dias. Isso já faz parte de quem você é.</p>';
+    else acoes = '<p class="tr-msg">✓ Dia ' + (i + 1) + ' feito.</p><button class="hj-btn" data-ver-dia="' + feitos + '">Ver o dia ' + (feitos + 1) + ' ›</button>';
 
     $('tr-detalhe').innerHTML =
       '<button class="tr-fechar" data-fechar="1" aria-label="Fechar">×</button>' +
@@ -316,32 +354,37 @@
       '<div class="tr-barra grande"><span style="width:' + Math.round(feitos / 21 * 100) + '%"></span></div>' +
       '<div class="tr-cont">' + feitos + ' de 21 dias</div>' +
       '<div class="tr-dia">' +
-        '<div class="tr-dia-num">Dia ' + (atual + 1) + '</div>' +
+        '<div class="tr-dia-num">Dia ' + (i + 1) + '</div>' +
         '<h4>' + esc(dia.titulo) + '</h4>' +
         '<p>' + esc(dia.acao) + '</p>' +
+        campoAnotar(id, i, dia.acao) +
         '<p class="tr-pq"><strong>Por quê:</strong> ' + esc(dia.por_que) + '</p>' +
         acoes +
       '</div>' +
-      '<div class="tr-mapa">' + t.dias.map(function (d, i) {
-        var cls = i < feitos ? 'ok' : (i === atual ? 'agora' : '');
-        return '<span class="' + cls + '" title="Dia ' + (i + 1) + ' — ' + esc(d.titulo) + '">' + (i < feitos ? '✓' : i + 1) + '</span>';
+      '<div class="tr-mapa">' + t.dias.map(function (d, k) {
+        var cls = (k < feitos ? 'ok' : k === feitos ? 'agora' : '') + (k === i ? ' aberto' : '');
+        var marca = k < feitos ? '✓' : k + 1, nome = 'Dia ' + (k + 1) + ': ' + esc(d.titulo);
+        // dias feitos e o próximo abrem ao toque (para reler o passo e a anotação)
+        return k <= feitos ? '<button type="button" class="' + cls + '" data-ver-dia="' + k + '" title="' + nome + '" aria-label="' + nome + (k < feitos ? ' (feito)' : '') + '">' + marca + '</button>'
+          : '<span title="' + nome + '">' + marca + '</span>';
       }).join('') + '</div>' +
       '<div class="hj-botoes">' +
-        '<button class="hj-btn" data-conversa-trilha="' + esc(id) + '">💬 Conversar sobre este dia</button>' +
+        '<button class="hj-btn discreto" data-conversa-trilha="' + esc(id) + '">💬 Conversar sobre este dia</button>' +
         '<button class="hj-btn discreto" data-recomecar="' + esc(id) + '">Recomeçar trilha</button>' +
       '</div>';
     $('tr-detalhe').classList.add('aberto');
-    $('tr-detalhe').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+    $('tr-detalhe').scrollIntoView({behavior: 'smooth', block: 'start'});
   }
 
   function marcarFeito(id) {
     var est = estadoTrilhas(), s = est[id];
     var hoje = chaveData(hojeLocal());
-    if (!s || s.feitos.indexOf(hoje) !== -1 || s.feitos.length >= 21) return;
+    if (!s || T.fezHoje(s, hoje) || T.concluida(s)) return;
+    s.feitos = T.feitos(s);
     s.feitos.push(hoje);
     gravar('inspireia_trilhas', est);
     renderTrilhas();
-    abrirTrilha(id);
+    abrirTrilha(id, s.feitos.length - 1);  // mostra o dia que acabou de ser feito, com o caminho para o próximo
   }
 
   // --- Eventos ---
@@ -366,16 +409,17 @@
     else if (b.dataset.conversar) inspireConversar(textoConversa(b.dataset.conversar));
     else if (b.dataset.area) { areaAtual = b.dataset.area; pararFala(); renderAreas(); }
     else if (b.dataset.trilha) abrirTrilha(b.dataset.trilha);
+    else if (b.dataset.verDia) abrirTrilha(diaAberto.id, Number(b.dataset.verDia));
     else if (b.dataset.feito) marcarFeito(b.dataset.feito);
     else if (b.dataset.fechar) $('tr-detalhe').classList.remove('aberto');
     else if (b.dataset.recomecar) {
-      if (!confirm('Recomeçar esta trilha do dia 1? O progresso atual será zerado.')) return;
+      if (!confirm('Recomeçar esta trilha do dia 1? O progresso atual será zerado. O que você escreveu continua guardado.')) return;
       var est = estadoTrilhas(); delete est[b.dataset.recomecar]; gravar('inspireia_trilhas', est);
       renderTrilhas(); abrirTrilha(b.dataset.recomecar);
     }
     else if (b.dataset.conversaTrilha) {
       var t = C.trilhas.filter(function (x) { return x.id === b.dataset.conversaTrilha; })[0];
-      var i = diaAtualTrilha(estadoTrilhas()[t.id]);
+      var i = diaAberto && diaAberto.id === t.id ? diaAberto.i : T.proximoDia(estadoTrilhas()[t.id]);
       inspireConversar('Estou na trilha "' + t.nome + '", dia ' + (i + 1) + ': "' + t.dias[i].titulo + '". Como faço isso bem na minha realidade? ');
     }
   });

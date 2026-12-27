@@ -615,7 +615,7 @@
         '<h3 class="hj-tit">' + esc(dia.titulo) + '</h3><p>' + esc(dia.acao) + '</p><p class="tr-pq"><strong>Por quê:</strong> ' + esc(dia.por_que) + '</p>' +
         (feitoHoje ? '<p class="tr-msg">✓ Você já fez o passo de hoje. O próximo libera amanhã.</p>'
           : '<button class="btn-primary" data-feito="' + esc(x.t.id) + '">✓ Fiz hoje</button>') +
-        '<button class="hj-btn" data-md-trilha="' + esc(x.t.id) + '">Ver a trilha completa</button>' +
+        '<button class="hj-btn" data-md-trilha="' + esc(x.t.id) + '">' + (feitoHoje ? 'Ver o próximo dia' : '✍️ Abrir na trilha para escrever') + '</button>' +
         '<button class="hj-btn" data-md-lista-trilhas="1">🔁 Incluir ou trocar trilha</button>');
     });
     else if (comTri && conc) {

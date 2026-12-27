@@ -1,0 +1,36 @@
+// Rodar: node scripts/testes/trilhas.mjs
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const req = createRequire(import.meta.url);
+const T = req('../../js/trilhas.js');
+
+// progresso exatamente como já está guardado no aparelho de quem usa o site hoje
+const antigo = JSON.parse('{"habitos":{"inicio":"2026-12-25","feitos":["2026-12-25"]},"cnv":{"inicio":"2026-12-01","feitos":[],"pausada":true},"filhos":{"inicio":"2026-12-10","feitos":["2026-12-10","2026-12-11"],"escolhida":"2026-12-11"}}');
+const copia = JSON.stringify(antigo);
+
+// fez o dia 1 ontem: hoje abre o dia 2, liberado
+assert.equal(T.proximoDia(antigo.habitos), 1);
+assert.equal(T.situacaoDia(antigo.habitos, 1, '2026-12-26'), 'fazer');
+// fez o dia 1 hoje: "Continuar · dia 2" abre o dia 2 (para ler), e não o dia 1 de novo
+assert.equal(T.rotulo(antigo.habitos), 'Continuar · dia 2');
+assert.equal(T.proximoDia(antigo.habitos), 1);
+assert.equal(T.situacaoDia(antigo.habitos, 1, '2026-12-25'), 'amanha');
+assert.equal(T.situacaoDia(antigo.habitos, 0, '2026-12-25'), 'feito');
+// pulou dias: continua de onde parou
+assert.equal(T.proximoDia(antigo.filhos), 2);
+assert.equal(T.situacaoDia(antigo.filhos, 2, '2026-12-26'), 'fazer');
+// a mais recente vai para o topo; pausada não
+assert.equal(T.emAndamento(antigo), 'habitos');
+assert.equal(T.emAndamento({ cnv: antigo.cnv }), null);
+// ler não altera o que está guardado
+assert.equal(JSON.stringify(antigo), copia);
+// começo, fim e registro estragado
+assert.equal(T.rotulo(undefined), 'Começar trilha');
+const fim = { inicio: 'x', feitos: Array(21).fill('d') };
+assert.equal(T.proximoDia(fim), 20); assert.equal(T.rotulo(fim), '✓ Concluída'); assert.equal(T.emAndamento({ fim }), null);
+assert.equal(T.proximoDia({ inicio: 'x' }), 0);
+
+// todo dia 1 das trilhas que pede para escrever ganha campo
+globalThis.window = {}; req('../../conteudo/diario.js');
+for (const t of window.INSPIRE_CONTEUDO.trilhas) assert.ok(T.pedeEscrita(t.dias[0].acao), t.id);
+console.log('trilhas: ok');

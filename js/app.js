@@ -35,21 +35,26 @@
   });
 })();
 
-// Botão flutuante do WhatsApp: some enquanto o aviso de privacidade está aberto
-// e quando o chat está na tela (no celular ele cobriria o campo de digitar).
+// Botão flutuante do WhatsApp: some quando o chat está na tela. Em tela estreita some também no topo
+// e nas trilhas, onde cobriria o botão principal e o texto do passo.
 (function () {
   function iniciar() {
-    var fab = document.getElementById('waFab'), banner = document.getElementById('consent-banner'), chat = document.getElementById('ferramenta');
+    var fab = document.getElementById('waFab');
     if (!fab) return;
-    var chatVisivel = false;
+    var chat = document.getElementById('ferramenta'), naTela = new Map();
     function atualizar() {
-      var bannerAberto = banner && !banner.classList.contains('hidden');
-      fab.classList.toggle('oculto', bannerAberto || chatVisivel);
+      var estreita = window.innerWidth < 900, some = false;
+      naTela.forEach(function (visivel, el) { if (visivel && (estreita || el === chat)) some = true; });
+      fab.classList.toggle('oculto', some);
     }
-    if (chat && 'IntersectionObserver' in window) {
-      new IntersectionObserver(function (e) { chatVisivel = e[0].isIntersecting; atualizar(); }, {threshold: 0.15}).observe(chat);
+    if ('IntersectionObserver' in window) {
+      var olho = new IntersectionObserver(function (lista) {
+        lista.forEach(function (e) { naTela.set(e.target, e.isIntersecting); });
+        atualizar();
+      }, {rootMargin: '-25% 0px -10% 0px'});
+      [chat, document.querySelector('.hero'), document.getElementById('trilhas')].forEach(function (el) { if (el) olho.observe(el); });
+      window.addEventListener('resize', atualizar);
     }
-    if (banner && 'MutationObserver' in window) new MutationObserver(atualizar).observe(banner, {attributes: true});
     atualizar();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();

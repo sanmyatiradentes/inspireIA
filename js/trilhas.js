@@ -1,0 +1,44 @@
+// InspireIA — regras das trilhas de 21 dias, sem tela (testadas em scripts/testes/trilhas.mjs).
+// Formato guardado no aparelho, o mesmo desde o começo do site:
+//   inspireia_trilhas   = { habitos: {inicio: '2026-12-01', feitos: ['2026-12-01', ...], pausada?, escolhida?} }
+//   inspireia_anotacoes = { habitos: {'1': 'texto do dia 1'} }   (nunca sai do aparelho)
+(function (raiz) {
+  var TOTAL = 21;
+
+  function feitos(s) { return s && Array.isArray(s.feitos) ? s.feitos : []; }
+
+  // Próximo dia a fazer (índice a partir de 0): quem fez o dia 1 vai para o dia 2, mesmo no próprio dia.
+  function proximoDia(s) { return Math.min(feitos(s).length, TOTAL - 1); }
+  function fezHoje(s, hoje) { return feitos(s).indexOf(hoje) !== -1; }
+  function concluida(s) { return feitos(s).length >= TOTAL; }
+
+  // O que mostrar num dia: 'feito', 'fazer' (libera o botão), 'amanha' (dá para ler, não para marcar) ou 'adiante'.
+  function situacaoDia(s, i, hoje) {
+    var n = feitos(s).length;
+    if (i < n) return 'feito';
+    if (i > n) return 'adiante';
+    return fezHoje(s, hoje) ? 'amanha' : 'fazer';
+  }
+
+  function rotulo(s) {
+    if (!s) return 'Começar trilha';
+    if (concluida(s)) return '✓ Concluída';
+    return (feitos(s).length ? 'Continuar' : 'Começar') + ' · dia ' + (proximoDia(s) + 1);
+  }
+
+  // Trilha em andamento mais recente (pausada não conta): é a que aparece no topo da página.
+  function emAndamento(est) {
+    return Object.keys(est || {}).filter(function (id) { return est[id] && !est[id].pausada && !concluida(est[id]); })
+      .sort(function (a, b) {
+        function ult(s) { return [feitos(s)[feitos(s).length - 1] || s.inicio || '', s.escolhida || ''].sort().pop(); }
+        return ult(est[b]) < ult(est[a]) ? -1 : ult(est[b]) > ult(est[a]) ? 1 : 0;
+      })[0] || null;
+  }
+
+  // O passo do dia pede para escrever?
+  function pedeEscrita(acao) { return /escrev|por escrito|\banot|\blist(e|ar|a de)\b|regist(re|rar)|caderno|\bpapel\b/i.test(acao || ''); }
+
+  var R = {TOTAL: TOTAL, feitos: feitos, proximoDia: proximoDia, fezHoje: fezHoje, concluida: concluida, situacaoDia: situacaoDia,
+    rotulo: rotulo, emAndamento: emAndamento, pedeEscrita: pedeEscrita};
+  if (typeof module !== 'undefined' && module.exports) module.exports = R; else raiz.INSPIRE_TRILHAS = R;
+})(this);
