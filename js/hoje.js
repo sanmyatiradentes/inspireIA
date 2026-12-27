@@ -100,12 +100,20 @@
 
   // --- Seção "Hoje" ---
 
+  // Aviso de origem do texto, igual aqui e no "Seu dia" em cartões (js/notificacoes.js).
+  window.inspireAviso = function (qual) {
+    return '<p class="hj-aviso">' + (qual === 'dev'
+      ? 'Texto escrito com ajuda de inteligência artificial, inspirado na passagem citada. Não é o texto bíblico: leia a passagem na sua Bíblia.'
+      : 'Texto escrito com ajuda de inteligência artificial. A frase é uma tradução livre: confira na obra citada.') + '</p>';
+  };
+
   function renderHoje() {
     var d = dataDoDia(), n = numeroDia(d);
     var dev = item(C.devocional, n), est = item(C.estoico, n);
 
     $('hoje-data').textContent = SEMANA[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()];
-    $('hoje-rotulo').textContent = desloc === 0 ? 'Hoje' : (desloc === -1 ? 'Ontem' : (desloc === 1 ? 'Amanhã' : (desloc < 0 ? 'Há ' + (-desloc) + ' dias' : 'Daqui a ' + desloc + ' dias')));
+    $('hoje-rotulo').textContent = desloc === 0 ? 'Hoje' : (desloc === -1 ? 'Ontem' : 'Há ' + (-desloc) + ' dias');
+    $('hoje-prox').disabled = desloc === 0;   // o texto de amanhã só aparece amanhã
     $('hoje-voltar-hoje').style.visibility = desloc === 0 ? 'hidden' : 'visible';
 
     var url = 'https://www.bibliaonline.com.br/ntlh/' + dev.livro_slug + '/' + dev.capitulo;
@@ -117,6 +125,7 @@
       '<p>' + esc(dev.reflexao) + '</p>' +
       '<div class="hj-oracao"><strong>Oração</strong><p>' + esc(dev.oracao) + '</p></div>' +
       '<div class="hj-acao"><strong>Ação de hoje</strong><p>' + esc(dev.acao) + '</p></div>' +
+      inspireAviso('dev') +
       '<div class="hj-botoes">' +
         '<button class="hj-btn" data-ouvir="dev">🎧 Ouvir</button>' +
         '<button class="hj-btn" data-compartilhar="dev">📤 Resumo</button>' +
@@ -130,6 +139,7 @@
       '<div class="hj-autor">' + esc(est.autor) + ' — <em>' + esc(est.obra) + '</em></div>' +
       '<p>' + esc(est.aplicacao) + '</p>' +
       '<div class="hj-acao"><strong>Exercício</strong><p>' + esc(est.pratica) + '</p></div>' +
+      inspireAviso('est') +
       '<div class="hj-botoes">' +
         '<button class="hj-btn" data-ouvir="est">🎧 Ouvir</button>' +
         '<button class="hj-btn" data-compartilhar="est">📤 Resumo</button>' +
@@ -368,7 +378,7 @@
       '</div>' +
       '<div class="tr-mapa">' + t.dias.map(function (d, k) {
         var cls = (k < feitos ? 'ok' : k === feitos ? 'agora' : '') + (k === i ? ' aberto' : '');
-        var marca = k < feitos ? '✓' : k + 1, nome = 'Dia ' + (k + 1) + ': ' + esc(d.titulo);
+        var marca = k < feitos ? '✓' : k + 1, nome = esc(T.nomeDoDia(s, k, chaveData(hojeLocal()), d.titulo));
         // dias feitos e o próximo abrem ao toque (para reler o passo e a anotação)
         return k <= feitos ? '<button type="button" class="' + cls + '" data-ver-dia="' + k + '" title="' + nome + '" aria-label="' + nome + (k < feitos ? ' (feito)' : '') + '">' + marca + '</button>'
           : '<span title="' + nome + '">' + marca + '</span>';
@@ -397,8 +407,8 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button');
     if (!b) return;
-    if (b.id === 'hoje-ant') { desloc--; pararFala(); renderHoje(); }
-    else if (b.id === 'hoje-prox') { desloc++; pararFala(); renderHoje(); }
+    if (b.id === 'hoje-ant') { desloc = T.outroDia(desloc, -1); pararFala(); renderHoje(); }
+    else if (b.id === 'hoje-prox') { desloc = T.outroDia(desloc, 1); pararFala(); renderHoje(); }
     else if (b.id === 'hoje-voltar-hoje') { desloc = 0; pararFala(); renderHoje(); }
     else if (b.id === 'hj-ouvir-dia') falar(roteiro('dia'), b);
     else if (b.dataset.completo) {  // texto completo em várias imagens (js/notificacoes.js)

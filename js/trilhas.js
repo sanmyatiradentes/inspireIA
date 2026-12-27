@@ -20,6 +20,16 @@
     return fezHoje(s, hoje) ? 'amanha' : 'fazer';
   }
 
+  // Texto do dia no mapa da trilha. O título do passo só aparece quando ele já pode ser feito:
+  // antes, passar o dedo ou o mouse mostrava os títulos dos 21 dias.
+  function nomeDoDia(s, i, hoje, titulo) {
+    var sit = situacaoDia(s, i, hoje);
+    return 'Dia ' + (i + 1) + (sit === 'feito' || sit === 'fazer' ? ': ' + titulo : sit === 'amanha' ? ': para amanhã' : ': ainda não chegou');
+  }
+
+  // Setas da seção Hoje: volta quantos dias quiser, mas não passa de hoje.
+  function outroDia(desloc, passo) { return Math.min(0, desloc + passo); }
+
   function rotulo(s) {
     if (!s) return 'Começar trilha';
     if (concluida(s)) return '✓ Concluída';
@@ -41,6 +51,6 @@
   function pedeEscrita(acao) { return /escrev|por escrito|\banot|\blist(e|ar|a de)\b|regist(re|rar)|caderno|\bpapel\b/i.test(acao || ''); }
 
   var R = {TOTAL: TOTAL, feitos: feitos, proximoDia: proximoDia, fezHoje: fezHoje, concluida: concluida, situacaoDia: situacaoDia,
-    rotulo: rotulo, emAndamento: emAndamento, pedeEscrita: pedeEscrita};
+    nomeDoDia: nomeDoDia, outroDia: outroDia, rotulo: rotulo, emAndamento: emAndamento, pedeEscrita: pedeEscrita};
   if (typeof module !== 'undefined' && module.exports) module.exports = R; else raiz.INSPIRE_TRILHAS = R;
 })(this);

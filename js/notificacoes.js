@@ -594,14 +594,14 @@
     if (comDev) cards.push(
       '<!--k:dev:' + iDev + '--><div class="hj-tag">📖 Devocional</div><h3 class="hj-tit">' + esc(dev.tema) + '</h3>' +
         '<a class="hj-ref" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(dev.referencia) + ' <span>· ler na NTLH ↗</span></a>' +
-        '<p class="hj-ideia">' + esc(dev.ideia_central) + '</p><p>' + esc(dev.reflexao) + '</p>',
+        '<p class="hj-ideia">' + esc(dev.ideia_central) + '</p><p>' + esc(dev.reflexao) + '</p>' + inspireAviso('dev'),
       '<!--k:ora:' + iDev + '--><div class="hj-tag">🙏 Oração e ação de hoje</div><h3 class="hj-tit">' + esc(dev.tema) + '</h3>' +
         '<div class="hj-oracao md-oracao"><strong>Oração</strong><p>' + esc(dev.oracao) + '</p></div>' +
         '<div class="hj-acao"><strong>Ação de hoje</strong><p>' + esc(dev.acao) + '</p></div>');
     if (comEst) cards.push(
       '<!--k:est:' + iEst + '--><div class="hj-tag">🏛️ Sabedoria estoica</div><blockquote class="hj-frase">' + esc(est.frase) + '</blockquote>' +
         '<div class="hj-autor">' + esc(est.autor) + ' — <em>' + esc(est.obra) + '</em></div><p>' + esc(est.aplicacao) + '</p>' +
-        '<div class="hj-acao"><strong>Exercício</strong><p>' + esc(est.pratica) + '</p></div>');
+        '<div class="hj-acao"><strong>Exercício</strong><p>' + esc(est.pratica) + '</p></div>' + inspireAviso('est'));
     if (comLeit) areas.forEach(function (area) {
       var l = item(area.licoes, n);
       cards.push('<!--k:area:' + area.area_id + ':' + indice(area.licoes, n) + '--><div class="hj-tag">🌱 ' + esc(area.area_nome) + '</div><h3 class="hj-tit">' + esc(l.titulo) + '</h3>' +

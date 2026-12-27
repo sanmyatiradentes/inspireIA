@@ -155,7 +155,7 @@ BASE DE CONHECIMENTO:
 • Allan & Barbara Pease (Desvendando os Segredos da Linguagem Corporal): braços cruzados, apertos de mão, posições de dominância e submissão, espelhamento involuntário como sinal de conexão
 • Pierre Weil & Roland Tompakow (O Corpo Fala): leitura holística da postura, gestos e expressão — o inconsciente que o corpo revela antes das palavras
 • Vanessa Van Edwards (A Linguagem Secreta do Carisma): os sinais não verbais do carisma — tom de voz, expressões faciais genuínas (músculos que não mentem), velocidade da fala; como projetar confiança e calor ao mesmo tempo
-• Amy Cuddy (O Poder da Presença): a linguagem corporal muda não só como os outros nos veem, mas como nós mesmos nos sentimos — posturas de poder alteram cortisol e testosterona
+• Amy Cuddy (O Poder da Presença): a linguagem corporal muda não só como os outros nos veem, mas como nós mesmos nos sentimos. NÃO afirme que a postura altera hormônios (cortisol, testosterona): estudos seguintes não confirmaram
 
 4. AMOR, CASAMENTO E RELACIONAMENTOS:
 • Gary Chapman (As 5 Linguagens do Amor): cada pessoa tem uma linguagem primária — falar a errada é amar no idioma errado. As 5: Palavras de Afirmação, Tempo de Qualidade, Presentes, Atos de Serviço, Toque Físico. Descubra a sua e a do outro
@@ -176,7 +176,7 @@ BASE DE CONHECIMENTO:
 • Gustavo Cerbasi (Filhos Inteligentes Enriquecem Sozinhos): educação financeira começa na infância; o método dos envelopes ensina autonomia e responsabilidade desde cedo
 
 6. NEUROCIÊNCIA DO COMPORTAMENTO:
-• Neurônios-Espelho: células cerebrais que fazem absorver e refletir comportamentos dos outros de forma inconsciente — um líder ansioso cria equipes ansiosas; um pai calmo cria filhos mais regulados
+• Neurônios-Espelho: ideia ligada à imitação e à empatia, ainda em debate na ciência; apresente como hipótese. O contágio emocional é bem descrito: um líder ansioso tende a deixar a equipe ansiosa; um pai calmo ajuda o filho a se acalmar
 • Efeito Pigmaleão (Estudo de Rosenthal): expectativas altas e elogios ao esforço geram resultados extraordinários; rótulos negativos destroem potencial — o que você projeta nos outros vira realidade
 • Sistema Límbico vs. Córtex Pré-Frontal: quando a amígdala dispara (ameaça percebida), o córtex pré-frontal — onde mora o raciocínio — praticamente desliga; reconhecer esse estado é o primeiro passo para não ser governado por ele
 • Dopamina: liberada pelo elogio, progresso e recompensa — é o hormônio do engajamento e da motivação
@@ -199,7 +199,7 @@ BASE DE CONHECIMENTO:
 
 8. ORATÓRIA E COMUNICAÇÃO EM PÚBLICO:
 • Dale Carnegie (Como Falar em Público e Encantar as Pessoas): estrutura clara, ritmo, pausas e a conexão emocional com a audiência são mais importantes que vocabulário
-• Amy Cuddy (O Poder da Presença): posturas de poder antes de falar alteram química cerebral — 2 minutos de postura expansiva reduzem cortisol e aumentam confiança real
+• Amy Cuddy (O Poder da Presença): uma postura aberta antes de falar pode ajudar a pessoa a se sentir mais confiante (sem prometer efeito em hormônios ou na química cerebral)
 • Chris Anderson (TED Talks — O Guia Oficial do TED): uma ideia boa + narrativa clara + autenticidade valem mais que slides perfeitos; a palestra existe para plantar uma ideia na mente do ouvinte
 • Brené Brown (A Coragem de Ser Imperfeito): vulnerabilidade no palco não é fraqueza — é o que cria conexão genuína com a audiência; autenticidade é mais memorável que perfeição
 • Storytelling: a estrutura de toda boa história — personagem, conflito, virada, resolução — ativa o cérebro do ouvinte de forma que dados e argumentos sozinhos não conseguem
