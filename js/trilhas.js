@@ -1,6 +1,6 @@
 // InspireIA — regras das trilhas de 21 dias, sem tela (testadas em scripts/testes/trilhas.mjs).
 // Formato guardado no aparelho, o mesmo desde o começo do site:
-//   inspireia_trilhas   = { habitos: {inicio: '2026-12-01', feitos: ['2026-12-01', ...], pausada?, escolhida?} }
+//   inspireia_trilhas   = { habitos: {inicio: '2026-12-01', feitos: ['2026-12-01', ...], pausada?, escolhida?, mexida?} }
 //   inspireia_anotacoes = { habitos: {'1': 'texto do dia 1'} }   (nunca sai do aparelho)
 (function (raiz) {
   var TOTAL = 21;
@@ -26,12 +26,14 @@
     return (feitos(s).length ? 'Continuar' : 'Começar') + ' · dia ' + (proximoDia(s) + 1);
   }
 
-  // Trilha em andamento mais recente (pausada não conta): é a que aparece no topo da página.
+  // Trilha em andamento em que a pessoa mexeu por último (pausada não conta): é a do topo da página.
+  // Em 'mexida' fica a hora em que ela abriu ou marcou o dia. Sem isso, duas trilhas no mesmo dia
+  // empatavam e o topo levava à mais antiga.
   function emAndamento(est) {
     return Object.keys(est || {}).filter(function (id) { return est[id] && !est[id].pausada && !concluida(est[id]); })
       .sort(function (a, b) {
-        function ult(s) { return [feitos(s)[feitos(s).length - 1] || s.inicio || '', s.escolhida || ''].sort().pop(); }
-        return ult(est[b]) < ult(est[a]) ? -1 : ult(est[b]) > ult(est[a]) ? 1 : 0;
+        function ult(s) { return [feitos(s)[feitos(s).length - 1] || s.inicio || '', s.escolhida || '', s.mexida || ''].sort().pop(); }
+        return ult(est[b]) < ult(est[a]) ? -1 : ult(est[b]) > ult(est[a]) ? 1 : (est[b].inicio || '') < (est[a].inicio || '') ? -1 : (est[b].inicio || '') > (est[a].inicio || '') ? 1 : 0;
       })[0] || null;
   }
 

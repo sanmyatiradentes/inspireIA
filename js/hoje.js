@@ -289,8 +289,10 @@
     if (texto.trim()) todas[id][i + 1] = texto; else delete todas[id][i + 1];
     try { localStorage.setItem('inspireia_anotacoes', JSON.stringify(todas)); return true; } catch (e) { return false; }
   }
-  function campoAnotar(id, i, acao) {
+  function campoAnotar(id, i, acao, sit) {
     var texto = anotacao(id, i), pede = T.pedeEscrita(acao);
+    // prévia do dia seguinte: sem campo, para ninguém escrever e achar que concluiu
+    if (sit === 'amanha' && !texto) return pede ? '<p class="tr-nota-info"><span>✍️ O campo para escrever abre amanhã, junto com o botão “Fiz hoje”.</span></p>' : '';
     var campo = '<textarea class="tr-nota" id="tr-nota" rows="5" data-nota="' + esc(id) + '" data-nota-dia="' + i + '" placeholder="Escreva aqui, do seu jeito…">' + esc(texto) + '</textarea>' +
       '<p class="tr-nota-info"><span>🔒 Fica só neste aparelho. Ninguém recebe, nem a mentora do chat. Se você limpar os dados do navegador, o texto se apaga.</span> <b id="tr-nota-estado" role="status">' + (texto ? 'Salvo' : '') + '</b></p>';
     return pede || texto
@@ -325,7 +327,8 @@
     // botão principal do topo: começar, ou continuar de onde parou
     var heroi = $('hero-trilha');
     if (heroi) {
-      heroi.textContent = atual ? '🧭 Continuar minha trilha · dia ' + (T.proximoDia(est[atual]) + 1) : '🧭 Começar uma trilha de 21 dias';
+      var nomeAtual = (C.trilhas.filter(function (t) { return t.id === atual; })[0] || {}).nome || 'minha trilha';
+      heroi.textContent = atual ? '🧭 Continuar “' + nomeAtual + '” · dia ' + (T.proximoDia(est[atual]) + 1) : '🧭 Começar uma trilha de 21 dias';
       heroi.dataset.atual = atual || '';
     }
   }
@@ -335,7 +338,9 @@
     var t = C.trilhas.filter(function (x) { return x.id === id; })[0];
     if (!t) return;
     var est = estadoTrilhas(), s = est[id];
-    if (!s) { s = est[id] = {inicio: chaveData(hojeLocal()), feitos: []}; gravar('inspireia_trilhas', est); renderTrilhas(); }
+    if (!s) { s = est[id] = {inicio: chaveData(hojeLocal()), feitos: []}; }
+    s.mexida = new Date().toISOString();
+    gravar('inspireia_trilhas', est); renderTrilhas();
     var feitos = T.feitos(s).length;
     var i = qual == null ? T.proximoDia(s) : Math.max(0, Math.min(qual, T.proximoDia(s)));
     var dia = t.dias[i], sit = T.situacaoDia(s, i, chaveData(hojeLocal()));
@@ -357,7 +362,7 @@
         '<div class="tr-dia-num">Dia ' + (i + 1) + '</div>' +
         '<h4>' + esc(dia.titulo) + '</h4>' +
         '<p>' + esc(dia.acao) + '</p>' +
-        campoAnotar(id, i, dia.acao) +
+        campoAnotar(id, i, dia.acao, sit) +
         '<p class="tr-pq"><strong>Por quê:</strong> ' + esc(dia.por_que) + '</p>' +
         acoes +
       '</div>' +

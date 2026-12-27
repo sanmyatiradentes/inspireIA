@@ -22,6 +22,10 @@ assert.equal(T.situacaoDia(antigo.filhos, 2, '2026-12-26'), 'fazer');
 // a mais recente vai para o topo; pausada não
 assert.equal(T.emAndamento(antigo), 'habitos');
 assert.equal(T.emAndamento({ cnv: antigo.cnv }), null);
+// duas trilhas no mesmo dia: vale a última em que a pessoa mexeu, e não a mais antiga
+const duas = { velha: { inicio: '2026-12-20', feitos: ['2026-12-26'] }, nova: { inicio: '2026-12-26', feitos: ['2026-12-26'] } };
+assert.equal(T.emAndamento(duas), 'nova');
+assert.equal(T.emAndamento({ ...duas, velha: { ...duas.velha, mexida: '2026-12-26T20:00:00.000Z' } }), 'velha');
 // ler não altera o que está guardado
 assert.equal(JSON.stringify(antigo), copia);
 // começo, fim e registro estragado
