@@ -91,4 +91,18 @@ for (const f of ['js/hoje.js', 'js/notificacoes.js']) assert.ok(ler(f).includes(
 for (const m of pagina.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(m[1]);
 for (const f of ['js/hoje.js', 'js/notificacoes.js']) for (const frase of ['muda uma vida', 'mudar um hábito', 'faz parte de quem você é', 'Ver o próximo dia']) assert.ok(!ler(f).includes(frase), f + ': ' + frase);
 for (const frase of ['entrega mais', 'nova versão de você', 'Reacenda', 'sem ser governado']) assert.ok(!window.INSPIRE_CONTEUDO.trilhas.some(t => t.subtitulo.includes(frase)), frase);
+
+// eixos: o mesmo número e os mesmos nomes no topo, nos cartões, na base, na lateral do chat e no texto da IA
+{
+  const eixos = JSON.parse(ler('api/_lib/eixos.json')), nomes = re => [...pagina.matchAll(re)].map(m => m[1]);
+  const EXTENSO = { 8: 'Oito', 9: 'Nove', 10: 'Dez' };
+  assert.ok(pagina.includes(`<strong>${eixos.length} eixos</strong>`)); assert.ok(pagina.includes(`${EXTENSO[eixos.length]} eixos de orientação`));
+  assert.deepEqual(nomes(/<div class="eixo-badge">\d+<\/div>\s*<h3>(.*?)<\/h3>/g), eixos);
+  assert.deepEqual(nomes(/<div class="eixo-mini-title">(.*?)<\/div>/g), eixos);
+  assert.deepEqual(nomes(/margin-bottom:\.5rem">0\d<\/div>\s*<h3[^>]*>(.*?)<\/h3>/g), eixos);
+  const { createRequire } = await import('node:module'), m = { exports: {} };
+  const prompt = new Function('require', 'module', 'exports', 'process', ler('api/chat.js').replace(/^export default /m, 'module.exports = ') + '\n;return SYSTEM_PROMPT;')(createRequire(new URL('../../api/chat.js', import.meta.url)), m, m.exports, { env: {} });
+  assert.deepEqual([...prompt.matchAll(/^(\d+)\. ([^:]+):$/gm)].map(x => x[2]), eixos.map(e => e.toUpperCase()));
+  assert.ok(prompt.includes(`(${eixos.length} eixos;`));
+}
 console.log('trilhas: ok');
