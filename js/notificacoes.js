@@ -62,7 +62,7 @@
   // A do lembrete: a mais recente que ainda tem passo para hoje (senão, a mais recente).
   function trilhaAtiva() {
     var lista = trilhasAtivas(), hoje = chaveData(hojeLocal());
-    return lista.filter(function (x) { return x.s.feitos.indexOf(hoje) === -1; })[0] || lista[0] || null;
+    return lista.filter(function (x) { return !INSPIRE_TRILHAS.fezHoje(x.s, hoje); })[0] || lista[0] || null;
   }
 
   // Trilha concluída mais recente (para os parabéns e a sugestão da próxima).
@@ -447,7 +447,7 @@
       area: itensEscolhidos().join(','),
       trilha: ta ? ta.t.id : null,
       trilha_feitos: ta ? ta.s.feitos.length : null,
-      trilha_ultimo: ta ? (ta.s.feitos[ta.s.feitos.length - 1] || null) : null,
+      trilha_ultimo: ta ? INSPIRE_TRILHAS.ultimoDia(ta.s) : null,
       trilha_extra: Math.max(0, trilhasAtivas().length - 1),
     };
   }
@@ -494,6 +494,16 @@
     // marcou o passo pelo cartão (ou concluiu a trilha): atualiza os cartões abertos no mesmo lugar
     if (!$('meu-dia').hidden) abrirMeuDia(modoAberto, true);
   });
+
+  // Virou o dia com os cartões abertos: troca pelos de hoje (se estiver ouvindo, ao voltar para o app).
+  var cartoesVelhos = false;
+  function trocarCartoes() {
+    if (!cartoesVelhos || falando || document.visibilityState !== 'visible') return;
+    cartoesVelhos = false;
+    if (!$('meu-dia').hidden) abrirMeuDia(modoAberto, true);
+  }
+  document.addEventListener('inspireia:novo-dia', function () { cartoesVelhos = true; trocarCartoes(); });
+  document.addEventListener('visibilitychange', trocarCartoes);
 
   // ---------- Painel "Lembrete diário" ----------
 
@@ -609,7 +619,7 @@
         '<div class="hj-acao"><strong>Pratique hoje</strong><p>' + esc(l.pratica) + '</p></div><p class="hj-pergunta">' + esc(l.pergunta) + '</p>');
     });
     if (comTri && ta) trilhasAtivas().forEach(function (x) {
-      var feitoHoje = x.s.feitos.indexOf(chaveData(d)) !== -1;
+      var feitoHoje = INSPIRE_TRILHAS.fezHoje(x.s, chaveData(d));
       var i = feitoHoje ? x.s.feitos.length - 1 : Math.min(x.s.feitos.length, 20), dia = x.t.dias[i];
       cards.push('<!--k:tri:' + x.t.id + ':' + i + '--><div class="hj-tag">🧭 Trilha · ' + esc(x.t.nome) + '</div><div class="tr-dia-num">Dia ' + (i + 1) + ' de 21</div>' +
         '<h3 class="hj-tit">' + esc(dia.titulo) + '</h3><p>' + esc(dia.acao) + '</p><p class="tr-pq"><strong>Por quê:</strong> ' + esc(dia.por_que) + '</p>' +
@@ -642,6 +652,7 @@
   function abrirMeuDia(modo, manterPosicao) {
     if (!manterPosicao) pararTudo();
     pararFala();
+    cartoesVelhos = false;
     modoAberto = ['devocional', 'leitura', 'trilha', 'trilhas'].indexOf(modo) !== -1 ? modo : 'tudo';
     var pos = manterPosicao ? cartaoAtual() : 0;
     var cards;

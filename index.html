@@ -1732,7 +1732,7 @@ async function enviar() {
   var estado = (document.getElementById('cfg-estado') || {value:''}).value.trim();
   var orgao  = (document.getElementById('cfg-orgao')  || {value:''}).value.trim();
   var ctxParts = [];
-  if (estado || orgao) ctxParts.push({text: '[Contexto: area de vida: ' + estado + ', papel: ' + orgao + ']'});
+  if (estado || orgao) ctxParts.push({text: 'Contexto: ' + [estado && 'área de vida: ' + estado, orgao && 'papel: ' + orgao].filter(Boolean).join('; ') + '.'});
 
   var parts = ctxParts.concat([{text: txt}]);
   var contents = hist.map(function(m) {

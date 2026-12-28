@@ -8,7 +8,7 @@
   "dias": [
    {
     "titulo": "O líder que você teve",
-    "acao": "Pegue papel e escreva o nome do melhor e do pior chefe que já teve, com três atitudes concretas de cada um. Circule a atitude do melhor chefe que você ainda não pratica.",
+    "acao": "Escreva o nome do melhor e do pior chefe que já teve, com três atitudes concretas de cada um. Circule a atitude do melhor chefe que você ainda não pratica.",
     "por_que": "Greenleaf dizia que o líder servidor é, antes de tudo, alguém que escolhe servir; enxergar o contraste na própria história torna essa escolha concreta."
    },
    {
@@ -157,7 +157,7 @@
    },
    {
     "titulo": "Os quatro passos inteiros",
-    "acao": "Use hoje, com alguém próximo, a frase completa: “Quando [fato], eu me sinto [sentimento], porque preciso de [necessidade]. Você poderia [pedido]?” Comece por um assunto pequeno.",
+    "acao": "Use hoje, com alguém próximo, uma frase com as quatro partes: o fato, o que você sente, do que precisa e o pedido. Por exemplo: “Quando a louça fica na pia, eu me sinto sem apoio, porque preciso de ajuda em casa. Você poderia lavar hoje?” Comece por um assunto pequeno.",
     "por_que": "Praticar o modelo de Rosenberg em situações leves treina o cérebro para usá-lo quando o assunto pesar."
    },
    {
@@ -172,7 +172,7 @@
    },
    {
     "titulo": "Rotule a emoção do outro",
-    "acao": "Quando alguém estiver tenso, diga “Parece que você está [sentimento] com isso” e fique em silêncio. Evite o “eu entendo”.",
+    "acao": "Quando alguém estiver tenso, diga a emoção que você percebe, como em “Parece que isso preocupa você”, e fique em silêncio. Evite o “eu entendo”.",
     "por_que": "Voss chama isso de empatia tática: nomear em voz alta a emoção do outro tende a diminuir a intensidade dela."
    },
    {
@@ -668,7 +668,7 @@
    },
    {
     "titulo": "Seu plano de crise",
-    "acao": "Escreva num cartão ou no celular seu protocolo pessoal: “Se eu sentir [sinal do corpo], então vou nomear, respirar, esperar 90 segundos e só depois responder.”",
+    "acao": "Escreva num cartão ou no celular seu protocolo pessoal: “Se eu sentir o rosto quente, então vou nomear, respirar, esperar 90 segundos e só depois responder.” Troque “o rosto quente” pelo sinal que o seu corpo dá.",
     "por_que": "Os estudos de Peter Gollwitzer sobre planos do tipo “se... então” mostram que decidir com antecedência torna a nova reação mais automática na hora quente."
    },
    {

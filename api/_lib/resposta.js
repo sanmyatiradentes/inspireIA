@@ -4,7 +4,8 @@
  *  - eixo secundário usado também é nomeado: a IA informa ("EIXO: 2, 7") e o código completa pelos autores citados;
  *  - sentimento, situação ou acontecimento que a pessoa não contou não fica como fato. Só quando a detecção acusa,
  *    uma segunda passada curta reescreve o trecho como pergunta (nas falas prontas, com [lacuna] para completar);
- *    o código confere o que voltou e tira o que continuar afirmando. Se a passada falhar, a resposta sai com o aviso.
+ *    o código confere o que voltou e tira o que continuar afirmando. Se a passada falhar, a resposta sai com o aviso;
+ *  - [colchete] é marca interna entre a IA e o código: a pessoa lê a lacuna em palavras, "… (diga o que aconteceu)".
  */
 const EIXOS = require('./eixos.json');
 const simples = t => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -53,7 +54,7 @@ const SITUACOES = { brigas: 'brig(?:a|as|ando|am|aram|ou)\\b|discuss(?:ao|oes)\\
 const TERMOS = Object.entries(SENTIMENTOS).map(x => ['sente', ...x]).concat(Object.entries(SITUACOES).map(x => ['passa', ...x])).map(([tipo, nome, r]) => [tipo, nome, new RegExp(`\\b(?:${r})`)]);
 
 // já é pergunta, hipótese, condição ou conselho: não afirma nada sobre a pessoa
-const HIPOTESE = /\?|\[[^\]]{2,}\]|\b(?:talvez|pode ser|podem ser|pode estar|podem estar|pode haver|pode ter|podem? sentir|possivel\w*|provavel\w*|sera que|hipotese|se (?:voce|houver|existir|for|ele|ela|a conversa|isso|algo)|caso (?:voce|haja|exista)|quando (?:a gente|alguem|uma pessoa|as pessoas)|sempre que (?!voce)|sem (?:medo|culpa|receio|vergonha|raiva|brigas?|gritos?|discussao|estresse)|nao tenha|evit\w+|deixe|nao precisa (?:ser|virar)|antes que (?:vire|se torne))\b/;
+const HIPOTESE = /\?|\[[^\]]{2,}\]|… \((?:diga|complete)\b|\b(?:talvez|pode ser|podem ser|pode estar|podem estar|pode haver|pode ter|podem? sentir|possivel\w*|provavel\w*|sera que|hipotese|se (?:voce|houver|existir|for|ele|ela|a conversa|isso|algo)|caso (?:voce|haja|exista)|quando (?:a gente|alguem|uma pessoa|as pessoas)|sempre que (?!voce)|sem (?:medo|culpa|receio|vergonha|raiva|brigas?|gritos?|discussao|estresse)|nao tenha|evit\w+|deixe|nao precisa (?:ser|virar)|antes que (?:vire|se torne))\b/;
 const SOBRE_ELA = /\b(?:voce|voces|seu|sua|seus|suas|te|contigo|o medo de|a culpa por|o receio de|no fundo)\b/;
 const OUTRA_PESSOA = /\b(?:ele|ela|eles|elas|(?:a|o|as|os|essa|esse|desse|dessa|da|do) (?:equipe|time|servidor\w*|funcionari\w*|colaborador\w*|chef\w*|filh\w*|marido|esposa|parceir\w*|colega\w*|casal|casa))\b/;
 const EM_PRIMEIRA = /\b(?:estou|sinto|ando|fico|fiquei|me senti|meu|minha|meus|minhas|estamos|andamos|nosso|nossa)\b/;
@@ -96,7 +97,7 @@ function afirmacoes(texto, dito) {
       for (const c of frase) if (c === '“') aspas = true; else if (c === '”') aspas = false; else if (c === '"') aspas = !aspas;
       const add = (tipo, nome) => achados.push({ l, f, frase, tipo, nome, fala });
       // na fala pronta, "quando você..." costuma ser justamente o fato inventado
-      const a = fala && !/\[[^\]]{2,}\]/.test(s) ? acontecimento(s, contado) : '';
+      const a = fala && !/\[[^\]]{2,}\]|… \((?:diga|complete)\b/.test(s) ? acontecimento(s, contado) : '';
       if (a) { add('fato', a); return; }
       if (HIPOTESE.test(s)) return;
       const conta = !falar && !pensar && !passo; // Raio-X, Amor Inteligente e resposta sem as seções
@@ -203,6 +204,42 @@ function aviso(achados) {
   return l.join('\n\n');
 }
 
+// ---------- colchetes: nunca chegam à pessoa ----------
+const COMPLETAR = /^(?:diga|cite|conte|descreva|explique|escreva|fale|informe|mencione|insira|coloque|complete|preencha|adicione|inclua|use)\b/;
+const EMENDA = /^(?:o|a|os|as|um|uma|uns|umas|seu|sua|seus|suas|quando|como|onde|quem|qual|quais|quanto|quantos|quantas|por que|se|algo|algum|alguma|o)\b/;
+const SOLTA = /^(?:el[ea]s?|voces?|iss?to|isso|nao|que|sic)$/; // "o que [ele] disse": não é lacuna
+const COM_O = /^(?:nome|sentimento|fato|pedido|motivo|prazo|assunto|comportamento|dia|horario|valor|problema|resultado|exemplo|projeto|lugar|local)\b/;
+const COM_A = /^(?:data|hora|situacao|necessidade|tarefa|emocao|pessoa|consequencia|solucao|acao|atitude|entrega|regra|frase|palavra)\b/;
+function lacuna(dentro) {
+  const t = dentro.replace(/[*_"“”]/g, '').replace(/^[\s.…]+|[\s.…:]+$/g, '').replace(/\s+/g, ' '), s = simples(t);
+  if (!/[a-z0-9]/.test(s)) return '… (complete aqui)';
+  const comeco = t[0].toLowerCase() + t.slice(1);
+  return `… (${COMPLETAR.test(s) ? comeco : 'diga' + (EMENDA.test(s) ? ' ' : COM_O.test(s) ? ' o ' : COM_A.test(s) ? ' a ' : ': ') + comeco})`;
+}
+/** Lacuna de fala pronta vira "… (diga o que aconteceu)"; colchete em volta de texto já pronto (resto do modelo) só sai. Link continua link. */
+function semColchetes(texto) {
+  let secao = '';
+  return String(texto).split('\n').map(linha => {
+    if (/^#{1,4}\s/.test(linha)) secao = simples(linha);
+    if (!/[[\]【】]/.test(linha)) return linha;
+    const links = [];
+    let t = linha.replace(/【/g, '[').replace(/】/g, ']').replace(/!?\[[^\][]*\]\((?:https?:|mailto:|\/)[^)\s]*\)/g, l => `\u0001${links.push(l) - 1}\u0001`)
+      .replace(/^(\s*[-*•]\s+)\[[ xX]?\]\s+/, '$1').replace(/(\S)\s?\[\d{1,2}\](?!\w)/g, '$1');
+    const titulo = /^#{1,4}\s|📚|📖|💡|🔥/u.test(linha) || /ciencia|aprendizados/.test(secao), falar = /o que falar/.test(secao);
+    for (let antes = ''; antes !== t;) { // de dentro para fora
+      antes = t;
+      t = t.replace(/\[([^\][]*)\]/g, (tudo, dentro, i) => {
+        const resto = (t.slice(0, i).slice(inicioDe(t.slice(0, i)).length) + t.slice(i + tudo.length)).replace(/\*\*[^*]{1,40}:\*\*/, '');
+        const aspas = (t.slice(0, i).match(/["“”]/g) || []).length % 2 === 1;
+        const inteiro = !/\p{L}/u.test(resto) || dentro.trim().split(/\s+/).length > 10 || /[.!?]\s*$/.test(dentro) && /\p{L}/u.test(dentro);
+        const vazio = !/[\p{L}\d]/u.test(dentro);
+        return !vazio && (titulo || inteiro || SOLTA.test(simples(dentro).trim())) ? dentro.trim() : vazio && !falar && !aspas ? '…' : lacuna(dentro);
+      });
+    }
+    return t.replace(/[[\]]/g, '').replace(/\u0001(\d+)\u0001/g, (_, n) => links[n]);
+  }).join('\n');
+}
+
 /** contents: a conversa enviada pela página (só as falas da pessoa contam como "dito"). */
 function acertar(texto, contents) {
   const r = relato(contents), falas = (contents || []).filter(c => c.role !== 'model').map(c => (c.parts || []).map(p => p.text || '').join(' '));
@@ -227,7 +264,8 @@ function acertar(texto, contents) {
     const i = t.search(/\n#{1,4}\s[^\n]*Ação Imediata/i);
     t = i > 0 ? t.slice(0, i).trimEnd() + '\n\n' + nota + '\n' + t.slice(i) : t.trimEnd() + '\n\n' + nota;
   }
+  t = semColchetes(t);
   return (eixos.length ? rotulo(eixos[0]) + (eixos.length > 1 ? ` · também: ${eixos.slice(1).map(n => `**Eixo ${n}: ${EIXOS[n - 1]}**`).join(' e ')}` : '') + '\n\n' : '') + t;
 }
 
-module.exports = { acertar, reescrever, afirmacoes, supostos, rotulo };
+module.exports = { acertar, reescrever, semColchetes, afirmacoes, supostos, rotulo };

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
+process.env.TZ = 'America/Manaus';
 const req = createRequire(import.meta.url);
 const T = req('../../js/trilhas.js');
 
@@ -53,18 +54,19 @@ globalThis.window = {}; req('../../conteudo/diario.js');
 for (const t of window.INSPIRE_CONTEUDO.trilhas) assert.ok(T.pedeEscrita(t.dias[0].acao), t.id);
 
 // tela de verdade (js/hoje.js com página de mentira): depois do "Fiz hoje", nada do dia 2 aparece até a data
-function tela(guardado, dia) {
-  const els = {}, ouvintes = [], dados = { inspireia_trilhas: JSON.stringify(guardado) };
-  const el = id => els[id] = els[id] || { id, style: {}, dataset: {}, innerHTML: '', textContent: '', scrollIntoView() {}, querySelector: () => null, classList: { add() {}, remove() {}, contains: () => true } };
-  const relogio = { agora: new Date(dia + 'T21:00:00') };
-  class Data extends Date { constructor(...a) { a.length ? super(...a) : super(relogio.agora.getTime()); } }
+function tela(guardado, dia, comCartoes) {
+  const els = {}, ouvintes = [], relogios = [], dados = { inspireia_trilhas: JSON.stringify(guardado) };
+  const el = id => els[id] = els[id] || { id, style: {}, dataset: {}, innerHTML: '', textContent: '', scrollIntoView() {}, querySelector: () => null, addEventListener() {}, children: [], hidden: true, classList: { add() {}, remove() {}, toggle() {}, contains: () => true } };
+  const relogio = { agora: new Date(dia.length > 10 ? dia : dia + 'T21:00:00') };
+  class Data extends Date { constructor(...a) { a.length ? super(...a) : super(relogio.agora.getTime()); } static now() { return relogio.agora.getTime(); } }
   const w = { INSPIRE_CONTEUDO: window.INSPIRE_CONTEUDO, INSPIRE_TRILHAS: T, addEventListener() {} };
-  const janela = vm.createContext(Object.assign(w, { window: w, Date: Data, setTimeout() {}, CustomEvent: class {}, localStorage: { getItem: k => dados[k] ?? null, setItem: (k, v) => { dados[k] = String(v); } },
-    document: { readyState: 'complete', visibilityState: 'visible', getElementById: el, querySelector: () => null, querySelectorAll: () => [], dispatchEvent() {}, addEventListener: (n, f) => ouvintes.push([n, f]) } }));
+  const janela = vm.createContext(Object.assign(w, { window: w, Date: Data, setTimeout() {}, setInterval: f => relogios.push(f), CustomEvent: class { constructor(n) { this.type = n; } }, navigator: { userAgent: '' }, matchMedia: () => ({ matches: false }), location: { hash: '', pathname: '/' }, Notification: { permission: 'default' }, localStorage: { getItem: k => dados[k] ?? null, setItem: (k, v) => { dados[k] = String(v); } },
+    document: { readyState: 'complete', visibilityState: 'visible', getElementById: el, querySelector: () => null, querySelectorAll: () => [], dispatchEvent: e => ouvintes.filter(o => o[0] === e.type).forEach(o => o[1](e)), addEventListener: (n, f) => ouvintes.push([n, f]), body: { classList: { add() {}, remove() {} } } } }));
   vm.runInContext(fs.readFileSync(new URL('../../js/hoje.js', import.meta.url), 'utf8'), janela);
+  if (comCartoes) vm.runInContext(fs.readFileSync(new URL('../../js/notificacoes.js', import.meta.url), 'utf8'), janela);
   const disparar = (n, ev) => ouvintes.filter(o => o[0] === n).forEach(o => o[1](ev));
-  const tocar = dataset => { const b = { dataset }; disparar('click', { preventDefault() {}, target: { dataset: {}, closest: s => s === 'button' ? b : null } }); };
-  return { el, tocar, relogio, voltar: () => disparar('visibilitychange', {}) };
+  const tocar = dataset => { const b = { dataset }; disparar('click', { preventDefault() {}, target: { dataset: {}, closest: s => s.startsWith('button') ? b : null } }); };
+  return { el, tocar, relogio, janela, voltar: () => disparar('visibilitychange', {}), passar: () => relogios.forEach(f => f()), guardado: () => JSON.parse(dados.inspireia_trilhas) };
 }
 for (const t of window.INSPIRE_CONTEUDO.trilhas) {
   const p = tela({}, '2026-12-27'), html = () => p.el('tr-detalhe').innerHTML, d2 = t.dias[1];
@@ -182,5 +184,63 @@ for (const frase of ['entrega mais', 'nova versão de você', 'Reacenda', 'sem s
   const [a, ua] = await rota('EIXO: 2\nO estresse tomou conta.', ok); assert.ok(a.endsWith('Será que há estresse?')); assert.equal(ua.length, 2); assert.equal(ua[0].split(':stream')[0], ua[1].split(':generate')[0]);
   const [b, ub] = await rota('EIXO: 2\nO estresse tomou conta.', () => new Response('', { status: 500 })); assert.match(b, /não me contou se sente estresse/); assert.equal(ub.length, 2);
   const [, uc] = await rota(calmo, ok); assert.equal(uc.length, 1);
+}
+
+// dia 2 com relógio de Manaus: às 20h (já é outro dia em UTC), perto da meia-noite e com a tela acesa
+{
+  const t = window.INSPIRE_CONTEUDO.trilhas[1], id = t.id, d2 = t.dias[1].titulo, d3 = t.dias[2].titulo;
+  const abre = (p, hora) => { p.relogio.agora = new Date(hora); p.tocar({ trilha: id }); return p.el('tr-detalhe').innerHTML; };
+  for (const hora of ['06:00', '19:59', '20:00', '20:30', '23:30', '23:59:59']) {
+    const p = tela({}, '2026-12-28T' + hora + '-04:00'); p.tocar({ trilha: id });
+    assert.ok(p.el('tr-detalhe').innerHTML.includes('Depois de marcar, o dia 2 abre no dia seguinte.'));
+    p.tocar({ feito: id }); p.tocar({ feito: id });
+    assert.deepEqual(p.guardado()[id].feitos, ['2026-12-28'], hora);
+    assert.ok(!abre(p, '2026-12-28T23:59:59-04:00').includes(d2), hora + ': dia 2 cedo');
+    assert.ok(abre(p, '2026-12-29T00:00:01-04:00').includes(d2), hora + ': dia 2 tarde');
+    p.tocar({ feito: id }); assert.equal(p.guardado()[id].feitos.length, 2);
+    assert.ok(!abre(p, '2026-12-29T20:30:00-04:00').includes(d3)); assert.ok(abre(p, '2026-12-30T07:00:00-04:00').includes(d3));
+  }
+  // marcou às 0h05: conta no dia novo; pulou dias: segue no dia 2, sem repetir o 1
+  const m = tela({}, '2026-12-28T23:50:00-04:00'); m.tocar({ trilha: id }); m.relogio.agora = new Date('2026-12-29T00:05:00-04:00'); m.passar(); m.tocar({ feito: id });
+  assert.deepEqual(m.guardado()[id].feitos, ['2026-12-29']); assert.ok(m.el('tr-detalhe').innerHTML.includes('O dia 2 abre amanhã, quarta-feira, 30 de dezembro'));
+  assert.ok(abre(m, '2027-01-04T20:30:00-04:00').includes(d2));
+  // tela acesa na virada, sem sair do app: passa sozinha para o dia 2; escrevendo, só depois de sair do campo
+  for (const escrevendo of [false, true]) {
+    const p = tela({}, '2026-12-28T23:58:00-04:00'), html = () => p.el('tr-detalhe').innerHTML; p.tocar({ trilha: id }); p.tocar({ feito: id });
+    p.passar(); assert.ok(!html().includes(d2));
+    if (escrevendo) p.janela.document.activeElement = p.el('tr-nota');
+    p.relogio.agora = new Date('2026-12-29T00:00:10-04:00'); p.passar(); assert.equal(html().includes(d2), !escrevendo);
+    p.janela.document.activeElement = null; p.passar(); assert.ok(html().includes(d2) && html().includes('✓ Fiz hoje'));
+  }
+  // cartões "Seu dia" abertos de um dia para o outro também passam para o dia 2
+  const c = tela({}, '2026-12-28T21:00:00-04:00', true), cartoes = () => c.el('md-trilho').innerHTML; c.tocar({ trilha: id }); c.tocar({ feito: id });
+  c.tocar({ mdPausar: 'nenhuma' }); assert.ok(cartoes().includes('O dia 2 abre amanhã') && !cartoes().includes(d2));
+  c.relogio.agora = new Date('2026-12-29T07:00:00-04:00'); c.voltar(); assert.ok(cartoes().includes(d2) && cartoes().includes('Dia 2 de 21')); assert.ok(!cartoes().includes('abre amanhã'));
+  // aparelho em UTC às 20h30 de Manaus (lá já é dia 29), depois corrigido: nem dois passos no dia 28 nem espera a mais
+  process.env.TZ = 'UTC'; const u = tela({}, '2026-12-28T20:30:00-04:00'); u.tocar({ trilha: id }); u.tocar({ feito: id }); process.env.TZ = 'America/Manaus';
+  assert.deepEqual(u.guardado()[id].feitos, ['2026-12-29']);
+  assert.ok(!abre(u, '2026-12-28T21:00:00-04:00').includes(d2)); assert.ok(abre(u, '2026-12-29T06:00:00-04:00').includes(d2));
+  // quem já tinha progresso guardado, sem a hora, continua igual
+  assert.equal(T.fezHoje({ feitos: ['2026-12-28'] }, '2026-12-28'), true); assert.equal(T.ultimoDia({ feitos: ['2026-12-28'] }), '2026-12-28'); assert.equal(T.fezHoje({ feitos: ['2026-12-28'], marcada: 'estragada' }, '2026-12-28'), true);
+}
+
+// colchetes não chegam à pessoa: conteúdo fixo, resposta do chat e fala pronta
+{
+  const R = req('../../api/_lib/resposta.js'), S = R.semColchetes, F = '### 🗣️ O Que Falar (Atitude Verbal)\n';
+  assert.doesNotMatch(JSON.stringify(Object.values(window.INSPIRE_CONTEUDO).flat().map(x => Object.values(x).flatMap(v => Array.isArray(v) ? v.flatMap(o => Object.values(o)) : v)).flat().join('\n')), /[[\]]/);
+  for (const [antes, depois] of [
+    [F + '- "Percebi que [o que aconteceu] e quero ouvir você."', F + '- "Percebi que … (diga o que aconteceu) e quero ouvir você."'],
+    [F + '- “[Nome], quando [fato], eu sinto [sentimento].”', F + '- “… (diga o nome), quando … (diga o fato), eu sinto … (diga o sentimento).”'],
+    [F + '- "[Insira o nome], tudo bem?"', F + '- "… (insira o nome), tudo bem?"'], [F + '- "Oi, [...], podemos falar?"', F + '- "Oi, … (complete aqui), podemos falar?"'],
+    [F + '- [Podemos conversar hoje?]', F + '- Podemos conversar hoje?'], ['**Passo 2:** Escreva: “Eu sinto [sentimento].”', '**Passo 2:** Escreva: “Eu sinto … (diga o sentimento).”'],
+    ['**Passo 1:** [Respire fundo]', '**Passo 1:** Respire fundo'], ['### 📖 [Hábitos Atômicos] — [James Clear]', '### 📖 Hábitos Atômicos — James Clear'], ['Anote o que [ele] disse [1].', 'Anote o que ele disse.'],
+    ['- [ ] Beber água', '- Beber água'], ['Um [colchete aberto', 'Um colchete aberto'], ['Veja [o site](https://cvv.org.br).', 'Veja [o site](https://cvv.org.br).']]) assert.equal(S(antes), depois);
+  // frases comuns saem iguais
+  for (const x of ['Respire fundo.', 'Fale com calma (sem pressa).', '"Podemos conversar na sexta?"', '- Beba água', '1. Anote o que aconteceu.', '**Passo 1:** Escute.', 'Reunião de 15 minutos… e só.', '*Um passo hoje.*', '> Sêneca dizia isso.', 'Use 2 ou 3 frases.', '“Quero ouvir você.”', '### 💭 O Que Pensar', 'E/ou outra pessoa', 'Das 8h às 9h', 'Pergunte: "o que houve?"', '---']) assert.equal(S(x), x);
+  // resposta inteira; a lacuna já convertida não volta a ser acusada; risco à vida segue sem nenhum acerto
+  const caso = [{ role: 'user', parts: [{ text: 'Um servidor entrega relatórios atrasados.' }] }], fim = R.acertar('EIXO: 2\n' + F + '- "Percebi que [o que aconteceu]."', caso);
+  assert.ok(fim.endsWith('"Percebi que … (diga o que aconteceu)."')); assert.deepEqual(R.supostos(F + '- "Percebi que você … (diga o que aconteceu) ontem e fiquei triste."', 'x'), []);
+  assert.equal(R.acertar('EIXO: 0\nLigue 188 [CVV].', caso), 'Ligue 188 [CVV].');
+  assert.ok(!pagina.includes("'[Contexto"));
 }
 console.log('trilhas: ok');

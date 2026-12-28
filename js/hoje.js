@@ -365,7 +365,8 @@
     diaAberto = {id: id, i: i};
 
     var acoes;
-    if (sit === 'fazer') acoes = '<button class="btn-primary tr-feito" data-feito="' + esc(id) + '">✓ Fiz hoje</button>';
+    if (sit === 'fazer') acoes = '<button class="btn-primary tr-feito" data-feito="' + esc(id) + '">✓ Fiz hoje</button>' +
+      (i < 20 ? '<p class="tr-nota-info">Depois de marcar, o dia ' + (i + 2) + ' abre no dia seguinte.</p>' : '');
     else if (sit === 'amanha') acoes = '<button class="hj-btn" data-ver-dia="' + (feitos - 1) + '">‹ Reler o dia ' + feitos + '</button>';
     else if (T.concluida(s)) acoes = '<p class="tr-msg">🎉 Você concluiu os 21 dias. Escolha um dos passos para manter na rotina.</p>';
     else if (T.fezHoje(s, hoje)) acoes = '<p class="tr-msg">✓ Dia ' + (i + 1) + ' feito. O dia ' + (feitos + 1) + ' abre ' + quandoAbre() + '.</p>';
@@ -406,6 +407,7 @@
     if (!s || T.fezHoje(s, hoje) || T.concluida(s)) return;
     s.feitos = T.feitos(s);
     s.feitos.push(hoje);
+    s.marcada = new Date().toISOString();
     gravar('inspireia_trilhas', est);
     renderTrilhas();
     abrirTrilha(id, s.feitos.length - 1);  // mostra o dia que acabou de ser feito, com o caminho para o próximo
@@ -451,15 +453,28 @@
   // trilha escolhida no painel do lembrete (js/notificacoes.js): atualiza os cartões das trilhas
   document.addEventListener('inspireia:trilha-escolhida', function () { renderTrilhas(); });
 
-  // App que ficou aberto de um dia para o outro: ao voltar, abre o dia novo.
-  var diaDaTela = chaveData(hojeLocal());
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState !== 'visible' || chaveData(hojeLocal()) === diaDaTela) return;
-    diaDaTela = chaveData(hojeLocal());
-    if (!falando) { desloc = 0; renderHoje(); }
-    renderTrilhas();
-    if (diaAberto && $('tr-detalhe').classList.contains('aberto') && document.activeElement !== $('tr-nota')) abrirTrilha(diaAberto.id, diaAberto.i, true);
-  });
+  // App que ficou aberto de um dia para o outro: ao voltar, ou à meia-noite com a tela acesa, abre o dia novo.
+  // Quem está ouvindo ou escrevendo não é interrompido: a parte em uso troca logo depois.
+  var diaDaTela = chaveData(hojeLocal()), hojeVelho = false, trilhaVelha = false;
+  function conferirDia() {
+    if (document.visibilityState !== 'visible') return;
+    if (chaveData(hojeLocal()) !== diaDaTela) {
+      diaDaTela = chaveData(hojeLocal());
+      hojeVelho = trilhaVelha = true;
+      renderTrilhas();
+      document.dispatchEvent(new CustomEvent('inspireia:novo-dia'));  // cartões "Seu dia" (js/notificacoes.js)
+    }
+    if (hojeVelho && !falando) { hojeVelho = false; desloc = 0; renderHoje(); }
+    if (trilhaVelha && !($('tr-nota') && document.activeElement === $('tr-nota'))) {
+      trilhaVelha = false;
+      if (!diaAberto || !$('tr-detalhe').classList.contains('aberto')) return;
+      // estava no passo que acabou de fazer: segue para o próximo, que abriu agora
+      var s = estadoTrilhas()[diaAberto.id];
+      abrirTrilha(diaAberto.id, diaAberto.i === T.feitos(s).length - 1 ? null : diaAberto.i, true);
+    }
+  }
+  document.addEventListener('visibilitychange', conferirDia);
+  setInterval(conferirDia, 30000);
 
   function iniciar() {
     var seq = registrarVisita();
