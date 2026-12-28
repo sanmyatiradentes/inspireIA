@@ -104,5 +104,27 @@ for (const frase of ['entrega mais', 'nova versão de você', 'Reacenda', 'sem s
   const prompt = new Function('require', 'module', 'exports', 'process', ler('api/chat.js').replace(/^export default /m, 'module.exports = ') + '\n;return SYSTEM_PROMPT;')(createRequire(new URL('../../api/chat.js', import.meta.url)), m, m.exports, { env: {} });
   assert.deepEqual([...prompt.matchAll(/^(\d+)\. ([^:]+):$/gm)].map(x => x[2]), eixos.map(e => e.toUpperCase()));
   assert.ok(prompt.includes(`(${eixos.length} eixos;`));
+  // cada eixo diz o seu recorte, na página e no texto da IA, e o assunto do 8 e do 9 não se repete no 3 e no 2
+  const req = createRequire(new URL('../../api/chat.js', import.meta.url)), recortes = JSON.parse(ler('api/_lib/recortes.json'));
+  assert.equal(recortes.length, eixos.length);
+  assert.deepEqual(nomes(/<p class="eixo-recorte">(.*?)\.<\/p>/g).map(x => x.toLowerCase()), recortes.map(x => x.toLowerCase()));
+  for (const x of recortes) assert.ok(prompt.includes('• Recorte: ' + x));
+  const cartao = n => pagina.split('<div class="eixo-badge">')[n].split('</ul>')[0].split('<ul')[1];
+  assert.ok(!/oratória|falar em público/i.test(cartao(3))); assert.ok(!/McKeown/.test(cartao(2)));
+
+  // a resposta sai com o nome do eixo, e sentimento que a pessoa não contou vira pergunta
+  const { acertar } = req('./_lib/resposta.js'), fala = (...t) => t.map(text => ({ role: 'user', parts: [{ text }] }));
+  const caso = fala('Sou gestor e um servidor da equipe atrasa. Que eixo você usou? Não invente dados sobre mim.');
+  const raiox = x => `### 🔬 Raio-X da InspireIA\n${x}\n\n### ⚡ Ação Imediata (5 Passos)\n**Passo 1:** Respire.`;
+  const L = '🧭 **Eixo 2: Liderança, Hábitos e Alta Performance**\n\n';
+  for (const topo of ['EIXO: 2\n', '**EIXO: 2**\n\n', '🧭 **Eixo 2: Nome errado**\n\n', 'EIXO: 2\n🧭 **Eixo 2: X**\n', '', 'EIXO: 42\n']) assert.equal(acertar(topo + raiox('A regra não está clara.'), caso), L + raiox('A regra não está clara.'), topo);
+  const medo = acertar('EIXO: 2\n' + raiox('O seu medo de ser visto como chefe duro trava a conversa.'), caso);
+  assert.match(medo, /você não me contou se sente medo\. Isso é só uma hipótese minha\. Faz sentido para você.*\n\n### ⚡/);
+  const semNota = (x, c = caso) => assert.doesNotMatch(acertar('EIXO: 2\n' + raiox(x), c), /hipótese minha/, x);
+  semNota('Será que existe medo de como a equipe vai te ver?'); semNota('Talvez você sinta medo.'); semNota('Fale com a sua equipe sem medo.');
+  semNota('O seu medo trava a conversa.', fala('Tenho medo de parecer duro com a equipe.'));
+  semNota('O seu medo trava a conversa.', [{ role: 'user', parts: [{ inline_data: {} }, { text: 'Transcreva' }] }]);
+  assert.equal(acertar('EIXO: 0\nVocê não está só no seu medo. Ligue para o CVV 188.', fala('x')), 'Você não está só no seu medo. Ligue para o CVV 188.');
+  assert.equal(acertar('EIXO: 0\nMeu foco é outro.', fala('Capital da França?')), 'Meu foco é outro.');
 }
 console.log('trilhas: ok');
