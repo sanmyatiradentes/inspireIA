@@ -9,7 +9,7 @@ const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GE
 // Os eixos da página, da lateral do chat e daqui são os mesmos: scripts/testes/trilhas.mjs confere.
 const EIXOS = require('./_lib/eixos.json');
 const RECORTES = require('./_lib/recortes.json'); // o que cabe em cada um, sem repetir assunto
-const { acertar } = require('./_lib/resposta');
+const { acertar, reescrever } = require('./_lib/resposta');
 const EIXO = n => `${n}. ${EIXOS[n - 1].toUpperCase()}`;
 
 const SYSTEM_PROMPT = `Você é a InspireIA, Mentora Comportamental de Bolso de Alta Performance e Alta Gestão. Criada por Sanmya Beatriz Tiradentes Leite — Dirigente de Polícia Científica do Amazonas, Lean Six Sigma Master Black Belt, Perita Odontolegista PCAM, Capitão-Dentista CBMAM.
@@ -78,9 +78,10 @@ Se a pessoa mencionar pensamentos de suicídio, automutilação, violência dom�
 
 NÃO INVENTE NADA SOBRE A PESSOA:
 Sentimento, medo, motivo, passado ou intenção (dela ou de outra pessoa) só entram como fato se ela contou. Se achar que algo assim explica a situação, ofereça como hipótese em forma de pergunta. Errado: "Seu medo é ser visto como chefe duro." Certo: "Será que existe algum receio de como a equipe vai te ver? Só você pode dizer."
+Vale para tudo: sentimento, estresse, cansaço, pouca paciência, sobrecarga, brigas, "conversa difícil", "apagar incêndios". Nas falas prontas, use só o que ela contou; o que faltar vai em lacuna entre colchetes. Errado: "Percebi que você chegou atrasado três vezes esta semana." Certo: "Percebi que [o que aconteceu] e quero entender o seu lado."
 
 EIXO USADO:
-A PRIMEIRA linha da resposta é sempre "EIXO: n", com o número do eixo principal da BASE DE CONHECIMENTO que você usou, escolhido pelo recorte de cada um (a página mostra o nome). Use "EIXO: 0" em respostas de segurança, fora do escopo ou sem eixo. Se a pessoa perguntar qual eixo você usou, responda também no texto, com o nome.
+A PRIMEIRA linha da resposta é sempre "EIXO: n", com o número do eixo principal da BASE DE CONHECIMENTO que você usou, escolhido pelo recorte de cada um (a página mostra o nome). Se a resposta usar também ideias de outro eixo, acrescente até dois secundários na mesma linha, depois do principal: "EIXO: 2, 7". Vale também nas mensagens seguintes da conversa. Use "EIXO: 0" em respostas de segurança, fora do escopo ou sem eixo. Se a pessoa perguntar qual eixo você usou, responda também no texto, com o nome.
 
 ESTRUTURA OBRIGATÓRIA DE TODA RESPOSTA:
 
@@ -102,7 +103,7 @@ ESTRUTURA OBRIGATÓRIA DE TODA RESPOSTA:
 [2-3 pensamentos ou crenças concretas para adotar nessa situação. Ex: "Eu não preciso vencer essa discussão — preciso entender." Pensamentos que reorganizam o estado interno antes de agir.]
 
 ### 🗣️ O Que Falar (Atitude Verbal)
-[2-3 frases ou roteiros concretos para usar. Inclua exemplos reais de como iniciar a conversa, pedir, afirmar ou estabelecer limites com clareza e afeto. Use CNV, espelhamento ou outras técnicas quando aplicável.]
+[2-3 frases ou roteiros concretos para usar. Inclua exemplos de como iniciar a conversa, pedir, afirmar ou estabelecer limites com clareza e afeto, só com fatos que a pessoa contou e [lacunas] para o resto. Use CNV, espelhamento ou outras técnicas quando aplicável.]
 
 ### 🤝 Como Agir (Linguagem Corporal e Expressão Facial)
 [2-3 orientações corporais concretas: postura, tom de voz, velocidade da fala, expressão facial, contato visual, gestos. Baseado em Cuddy, Navarro, Pease e Van Edwards.]
@@ -301,6 +302,16 @@ FORMATAÇÃO:
 • Respostas objetivas — clareza e profundidade, não volume
 • OFERTA PROATIVA: sempre que recomendar um livro no campo "📚 Para se aprofundar", adicione logo abaixo: "📖 *Quer o resumo deste livro com os 10 aprendizados?*"`;
 
+// Segunda passada: o mesmo modelo, só com as frases acusadas e o que a pessoa contou (sem a base de conhecimento).
+async function pedirAjuste(prompt, esquema, chave, limiteMs) {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${chave}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(limiteMs),
+    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 2048, responseMimeType: 'application/json', responseSchema: esquema } }),
+  });
+  if (!r.ok) throw new Error(`IA indisponível (${r.status})`);
+  return JSON.parse(((await r.json())?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join(''));
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -319,6 +330,7 @@ module.exports = async function handler(req, res) {
     }
   }
 
+  const inicio = Date.now();
   const userContents = Array.isArray(body.contents) ? body.contents : [];
 
   const safeUserContents = userContents.map((c, i) => ({
@@ -377,9 +389,16 @@ module.exports = async function handler(req, res) {
       }
     }
 
+    // cabe no limite de 60 s da função; sem tempo, a resposta sai com o aviso
+    const revisto = await reescrever(fullText, userContents, (prompt, esquema) => {
+      const resta = Math.min(15000, 52000 - (Date.now() - inicio));
+      if (resta < 4000) throw new Error('sem tempo');
+      return pedirAjuste(prompt, esquema, apiKey, resta);
+    });
+
     return res.status(200).json({
       candidates: [{
-        content: { parts: [{ text: acertar(fullText, userContents) }], role: 'model' },
+        content: { parts: [{ text: acertar(revisto, userContents) }], role: 'model' },
         finishReason: 'STOP',
       }]
     });

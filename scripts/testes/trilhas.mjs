@@ -127,4 +127,60 @@ for (const frase of ['entrega mais', 'nova versão de você', 'Reacenda', 'sem s
   assert.equal(acertar('EIXO: 0\nVocê não está só no seu medo. Ligue para o CVV 188.', fala('x')), 'Você não está só no seu medo. Ligue para o CVV 188.');
   assert.equal(acertar('EIXO: 0\nMeu foco é outro.', fala('Capital da França?')), 'Meu foco é outro.');
 }
+
+// o que a pessoa não contou: estados, situações e fatos nas falas prontas; segunda passada só quando a detecção acusa
+{
+  const req = createRequire(new URL('../../api/chat.js', import.meta.url)), R = req('./_lib/resposta.js');
+  const conversa = (...t) => t.map((text, i) => ({ role: i % 2 ? 'model' : 'user', parts: [{ text }] }));
+  const DITO = 'Sou gestora e um servidor entrega relatórios atrasados. Como falo com ele?', caso = conversa(DITO);
+  const falar = x => `### 🗣️ O Que Falar (Atitude Verbal)\n- "${x}"`;
+  // [frase, o que é acusado]
+  for (const [x, nome] of [['Quando a paciência está curta, tudo vira faísca.', 'impaciência'], ['O estresse tomou conta.', 'estresse'], ['Você vive apagando incêndios.', 'correria ou urgências'], ['Essa conversa difícil é um cuidado.', 'conversa difícil'],
+    ['Sua frustração é justa.', 'frustração'], ['Você anda sobrecarregada.', 'sobrecarga'], ['Sua equipe está cansada.', 'cansaço'], ['Depois de tantas brigas, respire.', 'brigas'], ['🔥 *Sua raiva é combustível.*', 'raiva']]) assert.deepEqual(R.supostos(x, DITO), [nome], x);
+  for (const x of ['Será que a paciência anda curta?', 'Talvez você esteja sob pressão.', 'A clareza evita brigas.', 'O cérebro reage à ameaça com estresse.', 'Fale com calma e sem estresse.', 'Você não está sozinha.', 'Tente por 30 dias.']) assert.deepEqual(R.supostos(x, DITO), [], x);
+  for (const x of ['Percebi que você chegou tarde três vezes.', 'Quando você me ignorou na reunião, doeu.', 'Você sempre me interrompe.', 'Você entregou os relatórios atrasados na semana passada.']) assert.equal(R.supostos(falar(x), DITO).length, 1, x);
+  for (const x of ['Notei que os relatórios chegaram atrasados.', 'Podemos falar na sexta-feira?', 'Percebi que [o que aconteceu].', 'Quero ouvir você.']) assert.deepEqual(R.supostos(falar(x), DITO), [], x);
+  // contado vale; negado não; o que a IA disse antes não vale; "sim" confirma a pergunta dela
+  assert.deepEqual(R.supostos('Seu estresse pesa.', 'Ando com muito estresse.'), []); assert.deepEqual(R.supostos('Seu estresse pesa.', 'Não tenho estresse.'), ['estresse']); assert.deepEqual(R.supostos('Seu estresse pesa.', 'Não aguento mais o estresse.'), []);
+  assert.match(R.acertar('Seu estresse pesa.', conversa(DITO, 'Seu estresse é grande.', 'E agora?')), /se sente estresse/); assert.equal(R.acertar('Seu estresse pesa.', conversa(DITO, 'Será que há estresse?', 'Sim')), 'Seu estresse pesa.');
+
+  const texto = `EIXO: 2\n### 🔬 Raio-X da InspireIA\nO estresse tomou conta. A regra pode não estar clara. Você vive apagando incêndios.\n\n### ⚡ Ação Imediata (5 Passos)\n**Passo 1:** Respire.\n\n**Passo 2:** Anote a sua frustração.\n\n### 🗣️ O Que Falar (Atitude Verbal)\n- "Percebi que você faltou ontem."\n- "Quero ouvir você."`;
+  let vezes = 0, visto = '';
+  const pedir = trechos => async p => { vezes++; visto = p; return { trechos }; };
+  // o que volta bom entra; o que volta afirmando, com número novo ou vazio, sai
+  const bom = await R.reescrever(texto, caso, pedir([{ n: 0, texto: 'Será que há estresse nisso?' }, { n: 1, texto: 'Você está sobrecarregada.' }, { n: 3, texto: 'Percebi que [o que aconteceu].' }]));
+  assert.equal(vezes, 1); assert.ok(visto.includes(DITO) && visto.includes('Você vive apagando incêndios.') && !visto.includes('A regra pode'));
+  assert.ok(bom.includes('Será que há estresse nisso? A regra pode não estar clara.\n') && bom.includes('- “Percebi que [o que aconteceu].”\n- "Quero ouvir você."'));
+  assert.match(bom, /\*\*Passo 2:\*\* Anote, com as suas palavras/); assert.doesNotMatch(bom, /incêndios|sobrecarreg|frustração|ontem/);
+  assert.doesNotMatch(R.acertar(bom, caso), /não me contou/);
+  assert.doesNotMatch(await R.reescrever(texto, caso, pedir([{ n: 3, texto: '"Você faltou 7 vezes."' }])), /7 vezes|ontem/);
+  // segunda passada falhou: fica o aviso; nada acusado: nem é chamada; cuidado e áudio: intocados
+  const falhou = R.acertar(await R.reescrever(texto, caso, async () => { throw new Error('x'); }), caso);
+  assert.match(falhou, /você não me contou se sente estresse e frustração nem se passa por correria ou urgências/); assert.match(falhou, /detalhes que você não me contou/);
+  vezes = 0;
+  const calmo = 'EIXO: 2\nA regra pode não estar clara.', cuidado = 'EIXO: 0\nSeu medo e seu estresse importam. Ligue para o CVV 188.';
+  for (const [t, c] of [[calmo, caso], [cuidado, caso], ['Seu estresse importa.', conversa('Penso em suicídio.')], ['Seu estresse importa.', [{ role: 'user', parts: [{ inline_data: {} }] }]]]) assert.equal(await R.reescrever(t, c, pedir([])), t);
+  assert.equal(vezes, 0); assert.equal(R.acertar(cuidado, caso), cuidado.slice(8)); assert.equal(R.acertar('Seu estresse importa.', conversa('Penso em suicídio.')), 'Seu estresse importa.');
+
+  // eixo secundário: informado pela IA ou reconhecido pelo autor citado, também na conversa seguinte
+  const E = n => `**Eixo ${n}: ${JSON.parse(ler('api/_lib/eixos.json'))[n - 1]}**`;
+  assert.equal(R.acertar('EIXO: 2, 7\nCombine a regra.', caso), `🧭 ${E(2)} · também: ${E(7)}\n\nCombine a regra.`);
+  assert.equal(R.acertar('EIXO: 2\nUse a Comunicação Não-Violenta.', conversa(DITO, 'x', 'E se ele negar?')), `🧭 ${E(2)} · também: ${E(3)}\n\nUse a Comunicação Não-Violenta.`);
+  assert.equal(R.acertar(`🧭 ${E(2)} · também: ${E(7)}\n\nOi.`, caso), `🧭 ${E(2)} · também: ${E(7)}\n\nOi.`);
+  assert.equal(R.acertar('EIXO: 2\nCombine a regra.', caso), `🧭 ${E(2)}\n\nCombine a regra.`);
+
+  // a rota inteira: a segunda chamada só acontece quando precisa, com o mesmo modelo
+  const mod = { exports: {} }; new Function('require', 'module', 'exports', 'process', ler('api/chat.js'))(req, mod, mod.exports, { env: { GEMINI_API_KEY: 'x' } });
+  const antes = globalThis.fetch;
+  const rota = async (t, segunda) => {
+    const urls = []; let saiu;
+    globalThis.fetch = async u => { urls.push(u); return urls.length === 1 ? new Response('data: ' + JSON.stringify({ candidates: [{ content: { parts: [{ text: t }] } }] }) + '\n\n') : segunda(); };
+    try { await mod.exports({ method: 'POST', body: { contents: caso } }, { setHeader() {}, status: () => ({ json: j => { saiu = j.candidates[0].content.parts[0].text; } }) }); } finally { globalThis.fetch = antes; }
+    return [saiu, urls];
+  };
+  const ok = () => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ trechos: [{ n: 0, texto: 'Será que há estresse?' }] }) }] } }] });
+  const [a, ua] = await rota('EIXO: 2\nO estresse tomou conta.', ok); assert.ok(a.endsWith('Será que há estresse?')); assert.equal(ua.length, 2); assert.equal(ua[0].split(':stream')[0], ua[1].split(':generate')[0]);
+  const [b, ub] = await rota('EIXO: 2\nO estresse tomou conta.', () => new Response('', { status: 500 })); assert.match(b, /não me contou se sente estresse/); assert.equal(ub.length, 2);
+  const [, uc] = await rota(calmo, ok); assert.equal(uc.length, 1);
+}
 console.log('trilhas: ok');
